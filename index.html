@@ -594,7 +594,7 @@ $('file').onchange = async e=>{
   if (dirty && !confirm('지금 입력한 내용을 파일 내용으로 바꿀까요?')) return;
   try{
     const sheets = await readXlsx(await f.arrayBuffer());
-    S.override=''; importSheets(sheets); dirty=false; syncSettings(); curTab='staff'; renderAll();
+    S.override=''; S.evalDate=''; importSheets(sheets); dirty=false; syncSettings(); curTab='staff'; renderAll();
     setStatus(`「${f.name}」 불러옴 — 직원 ${S.staff.length}명 · 부재 ${S.absences.length}건 · 카드 ${S.cards.length}건 (브라우저 안에서만 읽음)`);
   }catch(err){ console.error(err); setStatus('불러오기 실패: '+err.message, true); }
 };

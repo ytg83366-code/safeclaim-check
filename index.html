@@ -6,11 +6,11 @@
 <!-- 개인정보 보호: 이 페이지는 어떤 서버와도 통신하지 않습니다. 아래 정책이 네트워크 요청 자체를 브라우저 수준에서 차단합니다. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>세이프클레임 · 요양병원 현지조사 대비 자동판정</title>
+<title>세이프클레임 · 요양병원 현지조사 대비 자동판정 v2</title>
 <style>
 :root{
   --bg:#f6f7f9; --panel:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#dde1e6; --soft:#eef1f4;
-  --accent:#1f5fbf; --accent-soft:#e7eefa;
+  --accent:#1f5fbf; --accent-soft:#e7eefa; --blue-line:#b9cdee;
   --red:#c62828; --red-soft:#fdecec; --red-line:#f2b8b8;
   --amber:#a15c00; --amber-soft:#fff4e0; --amber-line:#f1d29b;
   --green:#1e7a46; --green-soft:#e6f4ec;
@@ -18,18 +18,22 @@
 *{box-sizing:border-box}
 html{font-size:15px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px}
+.privacybar{background:#14532d;color:#fff;font-size:.9rem}
+.privacybar .wrap{display:flex;gap:10px;align-items:center;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
+.privacybar b{font-size:.95rem}
+.privacybar span{opacity:.85;font-size:.82rem}
 header.top{background:var(--panel);border-bottom:1px solid var(--line)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.top .wrap{padding-top:16px;padding-bottom:16px}
 h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
 h1 small{display:block;font-size:.85rem;font-weight:400;color:var(--muted);margin-top:2px}
-.privacy{display:flex;gap:8px;align-items:flex-start;background:var(--green-soft);color:var(--green);border:1px solid #bfe0cc;border-radius:8px;padding:8px 12px;font-size:.85rem;max-width:520px}
-.privacy b{white-space:nowrap}
 main.wrap{padding-top:20px;padding-bottom:60px}
 section.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:18px}
 h2{font-size:1.08rem;margin:0 0 12px;display:flex;align-items:center;gap:8px}
 h2 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:.78rem}
+h3{font-size:.95rem;margin:16px 0 8px}
 .hint{color:var(--muted);font-size:.86rem;margin:0 0 12px}
+.small{font-size:.78rem;color:var(--muted)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,.btn{font:inherit;font-size:.9rem;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;border-radius:7px;cursor:pointer}
 button:hover,.btn:hover{background:var(--soft)}
@@ -38,65 +42,100 @@ button.primary:hover,.btn.primary:hover{background:#174d9e}
 button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:3px 7px}
 button.ghost:hover{color:var(--red);background:var(--red-soft)}
 input[type=file]{display:none}
-.settings{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:.88rem}
-.settings label{display:flex;align-items:center;gap:6px;color:var(--muted)}
-.settings input{font:inherit;padding:4px 7px;border:1px solid var(--line);border-radius:6px;color:var(--ink)}
 .status{font-size:.86rem;color:var(--muted);margin-left:auto}
 .status.err{color:var(--red)}
+/* hospital panel */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 26px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem;padding:5px 0;border-bottom:1px solid var(--soft)}
+.field > span{color:#38414a}
+.field input[type=number],.field input[type=text],.field select{font:inherit;font-size:.88rem;padding:4px 7px;border:1px solid var(--line);border-radius:6px;color:var(--ink);width:150px;text-align:right}
+.field input[type=text]{text-align:left;width:190px}
+.checks label{display:flex;align-items:center;gap:8px;font-size:.88rem;padding:4px 0}
+.checks input{width:16px;height:16px;accent-color:var(--accent)}
+.period{background:var(--accent-soft);border:1px solid var(--blue-line);border-radius:8px;padding:8px 12px;font-size:.86rem;color:#1d3f75;margin-top:6px}
+details.prices{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+details.prices summary{cursor:pointer;font-size:.88rem;color:var(--accent);font-weight:600}
+.pricegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 22px;margin-top:8px}
+.pricegrid .field input{width:110px}
 /* summary */
-.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
-.stat .k{font-size:.8rem;color:var(--muted)}
-.stat .v{font-size:1.6rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.stat.red{border-color:var(--red-line);background:var(--red-soft)} .stat.red .v{color:var(--red)}
-.stat.amber{border-color:var(--amber-line);background:var(--amber-soft)} .stat.amber .v{color:var(--amber)}
-.stat.ok .v{color:var(--green)}
-/* grade */
-.grade-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px}
-@media (max-width:860px){.grade-grid{grid-template-columns:1fr}}
-.kv{width:100%;border-collapse:collapse;font-size:.9rem}
-.kv td{padding:6px 4px;border-bottom:1px solid var(--soft)}
-.kv td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.kv input,.kv select{font:inherit;width:110px;text-align:right;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
-.compare{display:flex;gap:12px;align-items:stretch;margin-bottom:12px}
-.gbox{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-align:center}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media (max-width:760px){.summary{grid-template-columns:1fr}}
+.big{border-radius:12px;padding:16px 20px;border:1px solid}
+.big.risk{background:var(--red-soft);border-color:var(--red-line)}
+.big.miss{background:var(--accent-soft);border-color:var(--blue-line)}
+.big .k{font-size:.92rem;font-weight:700}
+.big.risk .k{color:var(--red)} .big.miss .k{color:var(--accent)}
+.big .v{font-size:2rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.big.risk .v{color:var(--red)} .big.miss .v{color:var(--accent)}
+.big .s{font-size:.84rem;color:#38414a}
+.big .est{font-size:.75rem;color:var(--muted);margin-top:4px}
+.subsum{font-size:.85rem;color:var(--muted);margin:-8px 0 18px}
+/* grades */
+.gwrap{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.gwrap{grid-template-columns:1fr}}
+.gcard{border:1px solid var(--line);border-radius:10px;padding:14px}
+.gcard h3{margin:0 0 10px}
+.compare{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}
+.gbox{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center;background:#fff}
 .gbox .k{font-size:.8rem;color:var(--muted)}
-.gbox .v{font-size:2rem;font-weight:800}
-.gbox .s{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.gbox .v{font-size:1.9rem;font-weight:800}
+.gbox .s{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .arrow{align-self:center;color:var(--muted);font-size:1.3rem}
-.banner{border-radius:8px;padding:10px 14px;font-size:.92rem;font-weight:600}
+.compare.bad .gbox.real{border:2px solid var(--red);background:var(--red-soft)} .compare.bad .gbox.real .v{color:var(--red)}
+.compare.up .gbox.real{border:2px solid var(--accent);background:var(--accent-soft)} .compare.up .gbox.real .v{color:var(--accent)}
+.banner{border-radius:8px;padding:9px 12px;font-size:.88rem;font-weight:600}
 .banner.bad{background:var(--red);color:#fff}
+.banner.up{background:var(--accent);color:#fff}
 .banner.good{background:var(--green-soft);color:var(--green);border:1px solid #bfe0cc}
-.compare.bad .gbox.real{border:2px solid var(--red);background:var(--red-soft)}
-.compare.bad .gbox.real .v{color:var(--red)}
+.kv{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
+.kv td{padding:4px 2px;border-bottom:1px solid var(--soft)}
+.kv td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.req{width:100%;border-collapse:collapse;font-size:.86rem}
+table.req th,table.req td{padding:7px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+table.req th{background:var(--soft);font-size:.8rem;color:#38414a}
+.pill{display:inline-block;font-size:.76rem;font-weight:700;border-radius:999px;padding:1px 9px}
+.pill.ok{background:var(--green-soft);color:var(--green)}
+.pill.no{background:var(--soft);color:var(--muted)}
+.pill.r{background:var(--red);color:#fff}
+.pill.b{background:var(--accent);color:#fff}
+details.calc{margin-top:14px}
+details.calc summary{cursor:pointer;font-size:.88rem;color:var(--accent);font-weight:600}
+/* refs */
+.ref{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.ref span{font-size:.75rem;white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:5px;padding:1px 7px;color:var(--muted)}
+.ref span.pg{border-color:#c5d5f0;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ref.row{flex-direction:row;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
 /* findings */
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.filters button{font-size:.83rem;padding:4px 11px;border-radius:999px}
+.filters button{font-size:.82rem;padding:4px 11px;border-radius:999px}
 .filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.filters .sep{width:1px;background:var(--line);margin:0 4px}
 .person{border:1px solid var(--line);border-radius:9px;margin-bottom:10px;overflow:hidden}
-.person > .ph{display:flex;gap:10px;align-items:center;padding:9px 14px;background:var(--soft);font-size:.92rem}
+.person > .ph{display:flex;gap:10px;align-items:center;padding:9px 14px;background:var(--soft);font-size:.92rem;flex-wrap:wrap}
+.person.hosp > .ph{background:#e9eef7}
 .person > .ph .id{font-family:ui-monospace,Consolas,monospace;color:var(--muted);font-size:.85rem}
 .person > .ph .cnt{margin-left:auto;font-size:.82rem;color:var(--muted)}
-.finding{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:start;padding:10px 14px;border-top:1px solid var(--soft)}
+.finding{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:start;padding:10px 14px;border-top:1px solid var(--soft)}
 .finding .what{font-size:.92rem}
 .finding .what b{font-weight:600}
 .finding .what .det{display:block;color:var(--muted);font-size:.84rem}
-.sev{display:inline-block;font-size:.75rem;font-weight:700;border-radius:5px;padding:2px 0;text-align:center;width:46px}
-.sev.r{background:var(--red);color:#fff}
-.sev.a{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
-.ref{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-.ref span{font-size:.76rem;white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:5px;padding:1px 7px;color:var(--muted)}
-.ref span.pg{border-color:#c5d5f0;background:var(--accent-soft);color:var(--accent);font-weight:600}
-@media (max-width:700px){.finding{grid-template-columns:50px 1fr}.ref{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
+.finding .what .amt{display:inline-block;margin-top:3px;font-size:.82rem;font-weight:700}
+.finding .what .amt.r{color:var(--red)} .finding .what .amt.b{color:var(--accent)}
+.sev{display:inline-block;font-size:.74rem;font-weight:700;border-radius:5px;padding:2px 0;text-align:center;width:58px}
+.sev.risk{background:var(--red);color:#fff}
+.sev.miss{background:var(--accent);color:#fff}
+.sev.warn{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+details.more summary{cursor:pointer;padding:7px 14px;font-size:.83rem;color:var(--accent);border-top:1px solid var(--soft)}
+@media (max-width:700px){.finding{grid-template-columns:56px 1fr}.ref{grid-column:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
 .empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:9px}
 /* data tables */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
 .tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--muted);font-weight:600}
 .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 .tabs button .c{font-weight:400;font-size:.8rem;margin-left:4px}
 .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
 table.data{border-collapse:collapse;width:100%;font-size:.84rem;min-width:900px}
-table.data th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:600;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.8rem;color:#38414a}
+table.data th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:600;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.79rem;color:#38414a}
 table.data td{padding:3px 4px;border-bottom:1px solid var(--soft);vertical-align:middle}
 table.data tr.r td{background:#fff7f7}
 table.data tr.r td:first-child{box-shadow:inset 3px 0 0 var(--red)}
@@ -106,27 +145,35 @@ table.data input:hover,table.data select:hover{border-color:var(--line)}
 table.data input:focus,table.data select:focus{outline:none;border-color:var(--accent);background:#fff}
 table.data input[type=number]{text-align:right;min-width:62px}
 table.data input[type=date]{min-width:128px}
-table.data td.w{font-size:.78rem;white-space:nowrap}
+table.data td.w{font-size:.76rem;white-space:nowrap}
 table.data td.w .t{display:inline-block;margin:1px 2px;padding:1px 6px;border-radius:4px;background:var(--red);color:#fff}
 table.data td.w .t.a{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+table.plain{border-collapse:collapse;width:100%;font-size:.82rem}
+table.plain th,table.plain td{padding:5px 7px;border-bottom:1px solid var(--soft);text-align:left}
+table.plain th{background:var(--soft);font-size:.78rem}
+table.plain td.n{text-align:right;font-variant-numeric:tabular-nums}
 .addrow{margin-top:10px}
 footer.refs{font-size:.83rem;color:var(--muted)}
 footer.refs ul{margin:6px 0 0;padding-left:18px}
 footer.refs li{margin:2px 0}
-.note{font-size:.82rem;color:var(--muted);margin-top:10px}
+.note{font-size:.8rem;color:var(--muted);margin-top:8px}
+.print-only{display:none}
 @media print{
-  body{background:#fff}
-  .toolbar,.settings,#dataSection,.filters,.addrow,button.ghost{display:none!important}
-  section.panel,.stat{break-inside:avoid;border-color:#bbb}
-  .banner.bad{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;font-size:12px}
+  .privacybar{background:#fff;color:#14532d;border-bottom:1px solid #14532d}
+  .toolbar,#dataSection,.filters,.addrow,button.ghost,#hospSection details.prices,.noprint{display:none!important}
+  .print-only{display:block}
+  section.panel,.big,.gcard,.person{break-inside:avoid;border-color:#bbb}
+  .banner,.sev,.pill,.big{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .field input,.field select{border:none}
 }
 </style>
 </head>
 <body>
+<div class="privacybar"><div class="wrap"><b>🔒 개인정보는 이 컴퓨터 브라우저 안에서만 처리됩니다</b><span>서버 전송 없음 · 네트워크 차단 정책(CSP connect-src 'none') 적용 · 창을 닫으면 사라집니다 · 이 공개 페이지에는 가상 예시만 들어 있습니다</span></div></div>
 <header class="top">
   <div class="wrap">
-    <h1>요양병원 현지조사 대비 자동판정 <small>세이프클레임 1차 체크리스트(v1) 기준 · 인력 신고와 법인카드 사용내역 대조</small></h1>
-    <div class="privacy" role="note"><b>🔒 외부 전송 없음</b><span>입력하거나 불러온 직원·환자 정보는 이 브라우저 안에서만 계산됩니다. 페이지에 네트워크 차단 정책(CSP connect-src 'none')이 걸려 있어 서버로 보낼 수 없고, 창을 닫으면 사라집니다.</span></div>
+    <h1>요양병원 현지조사 대비 자동판정 v2 <small>세이프클레임 1차 체크리스트 기준 · 환수 위험과 청구 누락을 함께 찾습니다</small></h1>
   </div>
 </header>
 
@@ -134,59 +181,77 @@ footer.refs li{margin:2px 0}
 
 <section class="panel">
   <h2><span class="n">1</span>데이터 불러오기</h2>
-  <p class="hint">「세이프클레임_요양병원 자동판정 시제품_v1.xlsx」와 같은 양식(1_직원명부 · 2_부재기록 · 3_법인카드 · 의사등급계산 시트)이면 그대로 읽힙니다. 아래 표에서 직접 입력·수정해도 됩니다.</p>
+  <p class="hint">「세이프클레임_요양병원 자동판정 시제품_v1.xlsx」 양식이나 이 도구에서 저장한 엑셀은 그대로 읽힙니다. 아래 표에서 직접 입력·수정해도 됩니다.</p>
   <div class="toolbar">
     <label class="btn primary" for="file">엑셀 파일 불러오기</label>
     <input type="file" id="file" accept=".xlsx,.xlsm">
     <button id="btnSample">가상 예시 데이터</button>
     <button id="btnBlank">빈 양식으로 시작</button>
-    <button id="btnExport">엑셀로 저장</button>
-    <button id="btnPrint">결과 인쇄</button>
-    <span class="status" id="status">가상 예시 데이터가 들어 있습니다. 실제 인물이 아닙니다.</span>
+    <button id="btnExport">결과 엑셀 내려받기</button>
+    <button id="btnPrint" title="인쇄 창에서 대상: 'PDF로 저장'을 고르세요">결과 PDF 내려받기</button>
+    <span class="status" id="status"></span>
   </div>
-  <div class="settings">
-    <label>원거리 기준 <input type="number" id="setKm" min="0" step="1" style="width:70px"> km</label>
-    <label>위험 업종 <input type="text" id="setCat" style="width:230px" title="| 로 구분"></label>
-    <label>평가 기준일 <input type="date" id="setDate" title="의사 등급 계산 시, 이 날짜에 퇴사했거나 16일 이상 연속 부재 중인 의사는 실제 인원에서 뺍니다"></label>
+</section>
+
+<section class="panel" id="hospSection">
+  <h2><span class="n">2</span>병원·청구 정보</h2>
+  <div class="hgrid">
+    <div>
+      <div class="field"><span>등급 적용 분기</span><span><select id="selYear" style="width:90px"></select> <select id="selQ" style="width:70px"><option value="1">1분기</option><option value="2">2분기</option><option value="3">3분기</option><option value="4">4분기</option></select></span></div>
+      <div class="period" id="periodInfo"></div>
+      <div class="field"><span>입원환자 수 (산정 기간 평균)</span><strong id="patAuto"></strong></div>
+      <div class="field"><span>직접 입력 <small class="small">(입원환자 수 표에 기록이 없을 때)</small></span><input type="number" id="manualP" min="0" step="0.01"></div>
+    </div>
+    <div>
+      <div class="field"><span>의사 신고 등급</span><select id="docDecl"><option value="">신고 인력으로 계산</option><option value="1">1등급</option><option value="2">2등급</option><option value="3">3등급</option><option value="4">4등급</option></select></div>
+      <div class="field"><span>간호 신고 등급</span><select id="nurDecl"><option value="">신고 인력으로 계산</option><option value="1">1등급</option><option value="2">2등급</option><option value="3">3등급</option><option value="4">4등급</option><option value="5">5등급</option><option value="6">6등급</option></select></div>
+      <div class="checks">
+        <label><input type="checkbox" id="chkNotice"> 간호 분기 통보서 제출함 <small class="small">(미제출이면 6등급)</small></label>
+        <label><input type="checkbox" id="chkEquip"> 방사선·검사 장비 실제 사용 가능 <small class="small">(필요인력 보상 요건)</small></label>
+      </div>
+      <div class="field"><span>원거리 기준</span><span><input type="number" id="setKm" min="0" step="1" style="width:70px"> km</span></div>
+      <div class="field"><span>위험 업종 <small class="small">(| 로 구분)</small></span><input type="text" id="setCat"></div>
+    </div>
+    <div>
+      <div style="font-size:.88rem;font-weight:600;margin-bottom:2px">현재 청구 중인 가산 항목</div>
+      <div class="checks">
+        <label><input type="checkbox" id="chkNurse"> 간호사 비율 가산 (1일 2,000원)</label>
+        <label><input type="checkbox" id="chkNeed"> 필요인력 별도 보상 (1일 1,710원)</label>
+        <label><input type="checkbox" id="chkDietY"> 식대 영양사 가산</label>
+        <label><input type="checkbox" id="chkDietC"> 식대 조리사 가산</label>
+      </div>
+      <p class="note">분기마다 따로 저장됩니다. 적용 분기를 바꾸면 그 분기의 신고 등급·청구 항목이 나옵니다.</p>
+    </div>
   </div>
+  <details class="prices">
+    <summary>금액 추정용 단가 (환자 1인 1일, 원)</summary>
+    <p class="note">금액 = 1일 단가 × 입원환자 수 × 적용 분기 일수. 모두 <b>추정</b>입니다. 비어 있는 단가는 금액을 계산하지 않습니다. 등급별 단가는 병원 입원료 고시 단가를 넣으세요.</p>
+    <div class="pricegrid" id="priceGrid"></div>
+  </details>
 </section>
 
 <div class="summary" id="summary"></div>
+<div class="subsum" id="subsum"></div>
 
-<section class="panel" id="gradeSection">
-  <h2><span class="n">2</span>의사 인력 등급 (입원료 차등제)</h2>
-  <div class="grade-grid">
-    <div>
-      <table class="kv">
-        <tr><td>입원환자 수 (직전 분기 평균)</td><td><input type="number" id="patients" min="0" step="1"></td></tr>
-        <tr><td>신고상 의사 수 <small>(상근 1, 비상근 0.5)</small></td><td id="gDeclN"></td></tr>
-        <tr><td>신고상 전문의 수</td><td id="gDeclS"></td></tr>
-        <tr><td>실제 인정 의사 수</td><td id="gRealN"></td></tr>
-        <tr><td>실제 인정 전문의 수</td><td id="gRealS"></td></tr>
-        <tr><td>청구에 적용한 등급</td><td><select id="gOverride"><option value="">신고 인원으로 자동</option><option value="1">1등급</option><option value="2">2등급</option><option value="3">3등급</option><option value="4">4등급</option></select></td></tr>
-      </table>
-      <p class="note">1등급: 35:1 이하 + 전문의 50% 이상 · 2등급: 35:1 이하 · 3등급: 40:1 이하 · 4등급: 40:1 초과<br>실제 인정: 주 40시간 이상 1인, 주 3일·20시간 이상 0.5인, 그 외 0. 면허 미확인·퇴사·16일 이상 연속 부재(평가 기준일 기준)는 0.</p>
-    </div>
-    <div>
-      <div class="compare" id="gCompare">
-        <div class="gbox"><div class="k">신고 등급</div><div class="v" id="gDecl"></div><div class="s" id="gDeclR"></div></div>
-        <div class="arrow">→</div>
-        <div class="gbox real"><div class="k">실제 등급</div><div class="v" id="gReal"></div><div class="s" id="gRealR"></div></div>
-      </div>
-      <div class="banner" id="gBanner"></div>
-      <div class="ref" style="align-items:flex-start;flex-direction:row;flex-wrap:wrap;margin-top:10px"><span>체크리스트 B장 의사 인력</span><span class="pg">심사지침 1388~1389쪽</span><span class="pg">청구방법 작성요령 637~639쪽</span></div>
-    </div>
+<section class="panel">
+  <h2><span class="n">3</span>등급과 가산 요건</h2>
+  <div class="gwrap">
+    <div class="gcard" id="gDoc"></div>
+    <div class="gcard" id="gNur"></div>
   </div>
+  <h3>가산·보상 요건</h3>
+  <div id="reqTable"></div>
+  <details class="calc"><summary>직원별 인원 산정 내역 보기</summary><div id="calcTable" style="margin-top:8px"></div></details>
 </section>
 
 <section class="panel">
-  <h2><span class="n">3</span>판정 결과</h2>
+  <h2><span class="n">4</span>판정 결과</h2>
   <div class="filters" id="filters"></div>
   <div id="findings"></div>
 </section>
 
 <section class="panel" id="dataSection">
-  <h2><span class="n">4</span>입력 데이터</h2>
+  <h2><span class="n">5</span>입력 데이터</h2>
   <div class="tabs" id="tabs"></div>
   <div id="tableHost"></div>
   <div class="addrow"><button id="btnAdd">+ 행 추가</button></div>
@@ -194,414 +259,670 @@ footer.refs li{margin:2px 0}
 
 <section class="panel">
 <footer class="refs">
-  <b>근거 조항</b> (세이프클레임 1차 체크리스트 J장 · 심사지침 2026년 7월판, 쪽수는 PDF 기준)
+  <b>근거 조항</b> (세이프클레임 1차 체크리스트 · 심사지침 2026년 7월판, 쪽수는 PDF 원본으로 확인)
   <ul>
-    <li>B장 의사 인력 차등제 — 「의사인력 확보수준에 따른 요양병원 입원료 차등적용 관련기준」, 심사지침 1388~1389쪽 (연속 부재 16일 제외, 시간제 0.5인)</li>
-    <li>C장 간호 인력 차등제 — 「간호인력 확보수준에 따른 요양병원 입원료 차등적용 관련기준」(고시 제2019-183호), 심사지침 1386~1387쪽</li>
-    <li>D장 영양사·조리사 식대 가산 — 제17장 입원환자 식대, 일반식 가산 인력 기준, 심사지침 977쪽</li>
-    <li>E장 필요인력 별도 보상제 — 심사지침 1390쪽</li>
-    <li>K장 법인카드 사용내역 대조 — 규칙 1(근무시간 중 원거리), 2(위험 업종), 3(해외), 6(퇴사 후 사용). 인력 산정 근거는 해당 직종 장의 쪽수를 함께 표시</li>
+    <li>B장 의사 인력 차등제 — 심사지침 1388~1389쪽 (상근 1명, 시간제·격일제 주 3일·20시간 이상 0.5명, 기간제 3개월 이상, 연속 부재 16일 제외)</li>
+    <li>C장 간호 인력 차등제 — 고시 제2019-183호, 심사지침 1386~1387쪽 (전담 간호인력, 단시간 환산, 계약직, 간호사 비율 2/3 가산)</li>
+    <li>D장 영양사·조리사 식대 가산 — 심사지침 977쪽 (주 40시간 1명, 32~40시간 0.8명, 조리사 면허, 위탁업체 제외)</li>
+    <li>E장 필요인력 별도 보상제 — 심사지침 1390쪽 (약사 + 5개 직종 중 4개 이상 상근, 1일 1,710원)</li>
+    <li>K장 법인카드 대조 — 규칙 1 원거리 · 2 위험 업종 · 3 해외 · 4 부재 의심 · 5 연속 부재 추정 · 6 퇴사 후 사용</li>
     <li>입원료 차등 등급 청구 기재 — 청구방법 작성요령 637~639쪽</li>
   </ul>
-  <p class="note">이 도구는 병원 내부의 1차 자가점검용입니다. 경고는 '서류로 소명이 필요한 지점'을 뜻하며 위법 확정이 아닙니다. 최종 판단은 고시·심사지침 원문으로 확인하세요. 법인카드만 점검 대상이며, 직원 개인카드는 본인 동의 없이 점검할 수 없습니다.</p>
+  <p class="note">병원 내부의 1차 자가점검용입니다. 경고는 '서류로 소명이 필요한 지점'이며 위법 확정이 아닙니다. 금액은 모두 추정입니다. 최종 판단은 고시·심사지침 원문으로 확인하세요. 법인카드만 점검 대상이며 직원 개인카드는 본인 동의 없이 점검할 수 없습니다.</p>
 </footer>
 </section>
-
 </main>
 
 <script>
 'use strict';
-/* ================= 근거 조항 ================= */
+/* ===================== ENGINE START (DOM 없음 — 테스트에서 그대로 실행) ===================== */
+const DAY = 86400000;
 const REF = {
   B:{sec:'체크리스트 B장 의사 인력', pg:'심사지침 1388~1389쪽'},
   C:{sec:'체크리스트 C장 간호 인력', pg:'심사지침 1386~1387쪽'},
   D:{sec:'체크리스트 D장 영양사·조리사', pg:'심사지침 977쪽'},
   E:{sec:'체크리스트 E장 필요인력 보상제', pg:'심사지침 1390쪽'},
 };
-function jobRef(job){
-  job = job||'';
-  if (job==='의사') return 'B';
-  if (/간호/.test(job)) return 'C';
-  if (/영양|조리/.test(job)) return 'D';
-  return 'E';
-}
-const JOBS = ['의사','간호사','간호조무사','영양사','조리사','약사','방사선사','임상병리사','물리치료사','작업치료사','의무기록사','사회복지사','기타'];
+const BILL = {pg:'청구방법 작성요령 637~639쪽'};
+const refs = (k, ...extra) => [{t:REF[k].sec},{pg:REF[k].pg},...extra];
+function jobRef(job){ job=job||''; if(job==='의사')return'B'; if(/간호/.test(job))return'C'; if(/영양|조리/.test(job))return'D'; return'E'; }
+const NEED_TYPES = ['의무기록사','방사선사','임상병리사','물리치료사','사회복지사'];
+const NURSE_EXCL_ROLE = /간호감독|노조|순환/;
+const isContract = p => /기간제|계약/.test(p.emp||'');
 
-/* ================= 상태 ================= */
-const S = { staff:[], absences:[], cards:[], patients:0, km:30, cats:'골프|리조트|스키|여행|면세', evalDate:'', override:'' };
-
-const STAFF_COLS = [
-  {k:'id',h:'직원ID',t:'text',w:70},{k:'name',h:'이름',t:'text',w:110},{k:'job',h:'직종',t:'job'},
-  {k:'spec',h:'전문의',t:'yn'},{k:'type',h:'신고형태',t:'sel',o:['상근','비상근']},
-  {k:'hours',h:'실제 주당 시간',t:'num'},{k:'days',h:'실제 주당 일수',t:'num'},
-  {k:'declPlace',h:'신고 배치',t:'text',w:70},{k:'realPlace',h:'실제 배치',t:'text',w:70},
-  {k:'hire',h:'입사일',t:'date'},{k:'quit',h:'퇴사일',t:'date'},{k:'declEnd',h:'신고상 근무 종료일',t:'date'},
-  {k:'license',h:'면허 확인',t:'yn'}];
-const ABS_COLS = [{k:'id',h:'직원ID',t:'staff'},{k:'start',h:'시작일',t:'date'},{k:'end',h:'종료일',t:'date'},{k:'_days',h:'일수',t:'calc'},{k:'reason',h:'사유',t:'text',w:200}];
-const CARD_COLS = [{k:'date',h:'승인일',t:'date'},{k:'id',h:'직원ID',t:'staff'},{k:'merchant',h:'가맹점',t:'text',w:150},{k:'category',h:'업종',t:'text',w:90},
-  {k:'km',h:'병원과 거리(km)',t:'num'},{k:'overseas',h:'해외',t:'yn'},{k:'duringWork',h:'근무시간 중',t:'yn'},{k:'amount',h:'금액(원)',t:'num'}];
-const TABLES = {staff:{label:'직원명부',cols:STAFF_COLS}, absences:{label:'부재기록',cols:ABS_COLS}, cards:{label:'법인카드',cols:CARD_COLS}};
-let curTab = 'staff', curFilter = 'all', dirty = false;
-
-function sample(){
-  S.staff = [
-    {id:'D01',name:'김의사(예시)',job:'의사',spec:'Y',type:'상근',hours:40,days:5,declPlace:'병동',realPlace:'병동',hire:'2023-01-02',quit:'',declEnd:'',license:'Y'},
-    {id:'D02',name:'이의사(예시)',job:'의사',spec:'N',type:'상근',hours:16,days:2,declPlace:'병동',realPlace:'병동',hire:'2023-03-01',quit:'',declEnd:'',license:'Y'},
-    {id:'D03',name:'박의사(예시)',job:'의사',spec:'Y',type:'비상근',hours:18,days:3,declPlace:'병동',realPlace:'병동',hire:'2024-02-01',quit:'',declEnd:'',license:'Y'},
-    {id:'N01',name:'최간호(예시)',job:'간호사',spec:'N',type:'상근',hours:40,days:5,declPlace:'병동',realPlace:'외래',hire:'2022-04-01',quit:'',declEnd:'',license:'Y'},
-    {id:'N02',name:'정간호(예시)',job:'간호사',spec:'N',type:'상근',hours:40,days:5,declPlace:'병동',realPlace:'병동',hire:'2022-05-01',quit:'2026-06-30',declEnd:'2026-08-31',license:'Y'},
-    {id:'N03',name:'한간호(예시)',job:'간호사',spec:'N',type:'상근',hours:40,days:5,declPlace:'병동',realPlace:'병동',hire:'2021-09-01',quit:'',declEnd:'',license:'Y'},
-    {id:'N05',name:'문간호(예시)',job:'간호사',spec:'N',type:'상근',hours:40,days:5,declPlace:'병동',realPlace:'병동',hire:'2023-11-01',quit:'',declEnd:'',license:'Y'},
-    {id:'N04',name:'서조무(예시)',job:'간호조무사',spec:'N',type:'상근',hours:40,days:5,declPlace:'병동',realPlace:'원무과',hire:'2024-06-03',quit:'',declEnd:'',license:'Y'},
-    {id:'C01',name:'오조리(예시)',job:'조리사',spec:'N',type:'상근',hours:40,days:5,declPlace:'급식',realPlace:'급식',hire:'2024-06-01',quit:'',declEnd:'',license:'N'},
-    {id:'Y01',name:'윤영양(예시)',job:'영양사',spec:'N',type:'상근',hours:30,days:5,declPlace:'급식',realPlace:'급식',hire:'2025-01-02',quit:'',declEnd:'',license:'Y'},
-    {id:'P01',name:'강물리(예시)',job:'물리치료사',spec:'N',type:'상근',hours:40,days:5,declPlace:'물리치료실',realPlace:'물리치료실',hire:'2023-07-01',quit:'',declEnd:'',license:'Y'},
-  ];
-  S.absences = [
-    {id:'N03',start:'2026-07-01',end:'2026-07-20',reason:'병가(타 병원 입원)'},
-    {id:'D01',start:'2026-08-03',end:'2026-08-07',reason:'연차'},
-    {id:'P01',start:'2026-09-01',end:'2026-09-10',reason:'연차'},
-    {id:'P01',start:'2026-09-11',end:'2026-09-18',reason:'병가'},
-  ];
-  S.cards = [
-    {date:'2026-09-10',id:'D02',merchant:'OO컨트리클럽(예시)',category:'골프장',km:85,overseas:'N',duringWork:'Y',amount:320000},
-    {date:'2026-10-02',id:'D01',merchant:'해외 호텔(예시)',category:'숙박',km:0,overseas:'Y',duringWork:'Y',amount:450000},
-    {date:'2026-08-14',id:'N02',merchant:'OO마트(예시)',category:'마트',km:3,overseas:'N',duringWork:'N',amount:52000},
-    {date:'2026-08-31',id:'N01',merchant:'OO식당(예시)',category:'음식점',km:2,overseas:'N',duringWork:'Y',amount:15000},
-    {date:'2026-10-17',id:'D03',merchant:'OO리조트(예시)',category:'리조트',km:140,overseas:'N',duringWork:'N',amount:280000},
-    {date:'2026-10-21',id:'N03',merchant:'OO주유소(예시)',category:'주유',km:42,overseas:'N',duringWork:'Y',amount:70000},
-  ];
-  S.patients = 80; S.km = 30; S.cats = '골프|리조트|스키|여행|면세'; S.override = '';
-  S.evalDate = '2026-09-15';
-}
-
-/* ================= 유틸 ================= */
-const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = v => { if (v===''||v==null) return NaN; const n = Number(String(v).replace(/[, 원]/g,'')); return isFinite(n)?n:NaN; };
-const yn = v => { const s = String(v==null?'':v).trim().toUpperCase(); if (!s) return ''; return /^(Y|YES|O|예|TRUE|1|확인|있음)$/.test(s)?'Y':(/^(N|NO|X|아니오|FALSE|0|미확인|없음)$/.test(s)?'N':s); };
-const DAY = 86400000;
+const num = v => { if (v===''||v==null) return NaN; const n=Number(String(v).replace(/[, 원]/g,'')); return isFinite(n)?n:NaN; };
+const yn = v => { const s=String(v==null?'':v).trim().toUpperCase(); if(!s)return''; return /^(Y|YES|O|예|TRUE|1|확인|있음)$/.test(s)?'Y':(/^(N|NO|X|아니오|FALSE|0|미확인|없음)$/.test(s)?'N':s); };
 const dval = s => s ? Date.parse(s+'T00:00:00Z') : NaN;
 const dstr = t => new Date(t).toISOString().slice(0,10);
+const round2 = x => Math.round(x*100 + 1e-9)/100;          // 소수점 셋째 자리에서 반올림
+const fmt = (n,d=2) => isFinite(n) ? (Math.round(n*10**d)/10**d).toLocaleString('ko-KR',{maximumFractionDigits:d}) : '–';
+const won = n => isFinite(n) ? Math.round(n).toLocaleString('ko-KR')+'원' : '';
 function toDate(v){
   if (v==null||v==='') return '';
-  if (typeof v==='number' || /^\d+(\.\d+)?$/.test(String(v).trim())) { const n=Number(v); if (n>20000 && n<80000) return dstr(Math.round((n-25569)*DAY)); return ''; }
-  const m = String(v).match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+  if (typeof v==='number' || /^\d+(\.\d+)?$/.test(String(v).trim())) { const n=Number(v); return (n>20000&&n<80000) ? dstr(Math.round((n-25569)*DAY)) : ''; }
+  const m=String(v).match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
   return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
 }
-const fmt = (n,d=1) => isFinite(n) ? (Math.round(n*10**d)/10**d).toLocaleString('ko-KR') : '–';
-const won = n => isFinite(n) ? n.toLocaleString('ko-KR')+'원' : '';
 
-/* ================= 판정 ================= */
-function absenceBlocks(){
-  const by = {};
-  S.absences.forEach((a,i)=>{ const s=dval(a.start), e=dval(a.end); if(!a.id||!isFinite(s)||!isFinite(e)||e<s) return; (by[a.id]=by[a.id]||[]).push({s,e,rows:[i],reasons:[a.reason].filter(Boolean)}); });
-  const out = {};
+/* 적용 분기 → 산정 기간: 전전분기 마지막 달 15일 ~ 전분기 마지막 달 14일 */
+function quarterInfo(y,q){
+  y=+y; q=+q;
+  const qs=Date.UTC(y,(q-1)*3,1), qe=Date.UTC(y,q*3,0);
+  const ps=Date.UTC(y,(q-1)*3-4,15), pe=Date.UTC(y,(q-1)*3-1,14);
+  return {key:`${y}Q${q}`, label:`${y}년 ${q}분기`, ps, pe, pdays:Math.round((pe-ps)/DAY)+1, qs, qe, qdays:Math.round((qe-qs)/DAY)+1};
+}
+const defaultQS = () => ({docDecl:'', nurDecl:'', notice:true, equip:true, cNurse:false, cNeed:false, cDietY:false, cDietC:false, manualP:''});
+const defaultPrices = () => ({nurse:2000, need:1710, dietY:'', dietC:'', doc:['','','',''], nur:['','','','','','']});
+
+function gradeDoc(P,n,s){ if(!(n>0)) return 4; const r=P/n; return r<=35 ? (s/n>=0.5?1:2) : (r<=40?3:4); }
+function gradeNur(P,n){ if(!(n>0)) return 6; const r=P/n; return r<4.5?1: r<5?2: r<5.5?3: r<6?4: r<6.5?5: 6; }
+function hourConv(h){ if(!(h>=16)) return 0; if(h>=40) return 1; return [0.4,0.5,0.6,0.7,0.8,0.9][Math.floor((h-16)/4)]; }
+
+function docWeight(p){
+  if (yn(p.license)==='N') return {w:0,why:'면허 미확인'};
+  const h=num(p.hours), d=num(p.days);
+  if (isContract(p) && !(num(p.contract)>=3)) return {w:0,why:'기간제 3개월 미만 계약'};
+  if (h>=40) return {w:1, why:isContract(p)?'기간제 3개월 이상·주 40시간':''};
+  if (d>=3 && h>=20) return {w:0.5, why:'시간제 0.5명'};
+  return {w:0, why:`주 ${fmt(d,0)}일·${fmt(h,1)}시간 (0.5명 요건 미달)`};
+}
+const docDeclW = p => p.type==='비상근' ? 0.5 : 1;
+function nurseWeight(p){
+  if (yn(p.license)==='N') return {w:0,why:'면허 미확인'};
+  const place=String(p.realPlace||'').trim();
+  if (!place.includes('병동')) return {w:0,why:`실제 배치 ${place||'미입력'}`};
+  if (NURSE_EXCL_ROLE.test(p.role||'')) return {w:0,why:`${p.role} — 전담 아님`};
+  if (/파견|위탁/.test(p.emp||'')) return {w:0,why:`${p.emp} 근무자`};
+  const h=num(p.hours);
+  if (isContract(p) && !(num(p.contract)>=3)) return {w:0,why:'계약 3개월 미만'};
+  const w=hourConv(h);
+  if (w===0) return {w:0,why:'주 16시간 미만'};
+  if (isContract(p) && p.job==='간호조무사' && h>=40) return {w:2/3,why:'계약직 간호조무사 전일제 (3명→2명)'};
+  return {w, why: w<1?`단시간 주 ${fmt(h,1)}시간 → ${w}명`:(p.role==='출산휴가 대체'?'출산휴가 대체 주 40시간 이상':'')};
+}
+const nurseDeclW = p => (!/간호/.test(p.job)||!String(p.declPlace||'').includes('병동')) ? 0 : (p.type==='비상근' ? hourConv(num(p.hours)) : 1);
+function dietWeight(p){
+  if (/위탁/.test(p.emp||'')) return {w:0,why:'위탁 급식업체 소속'};
+  if (/조리/.test(p.job) && yn(p.license)!=='Y') return {w:0,why:'조리사 면허 미확인'};
+  if (yn(p.license)==='N') return {w:0,why:'면허 미확인'};
+  const h=num(p.hours);
+  if (h>=40) return {w:1,why:''};
+  if (h>=32) return {w:0.8,why:'주 32~40시간 → 0.8명'};
+  return {w:0,why:'주 32시간 미만'};
+}
+
+function absenceBlocks(absences){
+  const by={};
+  absences.forEach((a,i)=>{ const s=dval(a.start), e=dval(a.end); if(!a.id||!isFinite(s)||!isFinite(e)||e<s) return; (by[a.id]=by[a.id]||[]).push({s,e,rows:[i],reasons:[a.reason].filter(Boolean)}); });
+  const out={};
   for (const id in by){
-    const list = by[id].sort((a,b)=>a.s-b.s), m=[];
-    for (const b of list){ const L=m[m.length-1]; if (L && b.s <= L.e+DAY){ L.e=Math.max(L.e,b.e); L.rows.push(...b.rows); L.reasons.push(...b.reasons); } else m.push({...b,rows:[...b.rows],reasons:[...b.reasons]}); }
+    const m=[];
+    for (const b of by[id].sort((a,b)=>a.s-b.s)){ const L=m[m.length-1]; if (L && b.s<=L.e+DAY){ L.e=Math.max(L.e,b.e); L.rows.push(...b.rows); L.reasons.push(...b.reasons); } else m.push({...b,rows:[...b.rows],reasons:[...b.reasons]}); }
     m.forEach(b=>b.days=Math.round((b.e-b.s)/DAY)+1);
     out[id]=m;
   }
   return out;
 }
 
-function judge(){
-  const F = [];            // {sev:'r'|'a', id, rule, title, det, refs:[...], src:'staff'|'abs'|'card', row}
-  const staffById = {}; S.staff.forEach((p,i)=>{ if(p.id) staffById[p.id]={...p,_i:i}; });
-  const blocks = absenceBlocks();
-  const add = (o)=>F.push(o);
-  const refOf = k => [REF[k].sec, {pg:REF[k].pg}];
-
-  S.staff.forEach((p,i)=>{
-    if (!p.id) return;
-    const h=num(p.hours), d=num(p.days), R=jobRef(p.job);
+function staffFindings(staff){
+  const F=[];
+  for (const p of staff){
+    const h=num(p.hours), d=num(p.days), R=jobRef(p.job), i=p._i, base={id:p.id,src:'staff',row:i};
+    const add=o=>F.push({...base,...o});
+    const nurse=/간호/.test(p.job), diet=/영양|조리/.test(p.job), declWard=String(p.declPlace||'').includes('병동');
     if (p.type==='상근' && isFinite(h) && h<40)
-      add({sev:'r',id:p.id,rule:'fulltime',title:'상근 신고인데 주 40시간 미만',det:`실제 주 ${fmt(h)}시간 근무. 상근 1인으로 산정할 수 없음`+(R==='D'&&h>=32?' (영양사·조리사는 주 32~40시간이면 0.8인)':''),refs:refOf(R),src:'staff',row:i});
-    if (p.type==='비상근' && ((isFinite(d)&&d<3)||(isFinite(h)&&h<20)))
-      add({sev:'r',id:p.id,rule:'parttime',title:'비상근(시간제) 주 3일·20시간 미달',det:`실제 주 ${fmt(d,0)}일 · ${fmt(h)}시간. 0.5인 산정 요건 미충족`,refs:refOf(R==='E'?'E':R),src:'staff',row:i});
-    if (/간호/.test(p.job) && String(p.declPlace).trim()==='병동' && String(p.realPlace||'').trim() && String(p.realPlace).trim()!=='병동')
-      add({sev:'r',id:p.id,rule:'ward',title:'병동 신고, 실제 다른 곳 근무',det:`실제 배치: ${p.realPlace}. 병동 전담 간호인력에서 제외 대상`,refs:refOf('C'),src:'staff',row:i});
+      add({kind:'risk',rule:'fulltime',title:'상근 신고인데 주 40시간 미만',det:`실제 주 ${fmt(h,1)}시간. 상근 1명으로 산정할 수 없음`,refs:refs(R)});
+    if (p.job==='의사' && p.type==='비상근' && ((isFinite(d)&&d<3)||(isFinite(h)&&h<20)))
+      add({kind:'risk',rule:'parttime',title:'시간제·격일제 의사 주 3일·20시간 미달',det:`실제 주 ${fmt(d,0)}일 · ${fmt(h,1)}시간. 0.5명 산정 불가`,refs:refs('B')});
+    if ((p.job==='의사'||nurse) && isContract(p) && !(num(p.contract)>=3))
+      add({kind:'risk',rule:'contract',title:`${p.emp} 3개월 미만 계약`,det:`계약 ${isFinite(num(p.contract))?num(p.contract)+'개월':'기간 미입력'}. 3개월 이상 계약이어야 인력으로 산정`,refs:refs(R)});
+    if (nurse && declWard && isFinite(h) && h<16)
+      add({kind:'risk',rule:'nurseShort',title:'주 16시간 미만 간호인력',det:`실제 주 ${fmt(h,1)}시간. 단시간 환산 대상에서도 제외`,refs:refs('C')});
+    if (nurse && declWard && String(p.realPlace||'').trim() && !String(p.realPlace).includes('병동'))
+      add({kind:'risk',rule:'ward',title:'병동 신고, 실제 다른 곳 근무',det:`실제 배치: ${p.realPlace}. 입원환자 전담 간호인력에서 제외`,refs:refs('C')});
+    if (nurse && declWard && NURSE_EXCL_ROLE.test(p.role||''))
+      add({kind:'risk',rule:'nurseRole',title:`${p.role}을(를) 병동 전담으로 신고`,det:'간호감독·노조 전임·순환 근무자는 입원환자 전담 간호인력이 아님',refs:refs('C')});
+    if (nurse && declWard && /파견|위탁/.test(p.emp||''))
+      add({kind:'risk',rule:'nurseRole',title:`${p.emp} 근무자를 병동 전담으로 신고`,det:'파견 근무자는 간호인력 산정에서 제외',refs:refs('C')});
+    if (p.job==='간호조무사' && isContract(p) && num(p.contract)>=3 && h>=40 && declWard)
+      add({kind:'warn',rule:'aideContract',title:'계약직 간호조무사 전일제 — 3명을 2명으로 환산',det:'1명이 아니라 0.67명으로 산정됨. 신고 인원과 맞는지 확인',refs:refs('C')});
     const q=dval(p.quit), de=dval(p.declEnd);
     if (isFinite(q) && isFinite(de) && de>q)
-      add({sev:'r',id:p.id,rule:'quit',title:'퇴사 후에도 근무로 신고',det:`퇴사일 ${p.quit}, 신고상 근무 종료일 ${p.declEnd} (${Math.round((de-q)/DAY)}일 초과 신고)`,refs:refOf(R),src:'staff',row:i});
-    if (/영양|조리/.test(p.job) && isFinite(h) && h<32)
-      add({sev:'r',id:p.id,rule:'diet',title:'영양사·조리사 주 32시간 미만',det:`실제 주 ${fmt(h)}시간. 식대 가산 인력 산정에서 제외 대상`,refs:refOf('D'),src:'staff',row:i});
+      add({kind:'risk',rule:'quit',title:'퇴사 후에도 근무로 신고',det:`퇴사일 ${p.quit}, 신고상 근무 종료일 ${p.declEnd} (${Math.round((de-q)/DAY)}일 초과 신고)`,refs:refs(R)});
+    if (diet && isFinite(h) && h<32)
+      add({kind:'risk',rule:'diet',title:'영양사·조리사 주 32시간 미만',det:`실제 주 ${fmt(h,1)}시간. 식대 가산 인력에서 제외`,refs:refs('D')});
+    if (diet && isFinite(h) && h>=32 && h<40 && p.type==='상근')
+      add({kind:'warn',rule:'diet08',title:'영양사·조리사 주 32~40시간 — 0.8명 환산',det:`실제 주 ${fmt(h,1)}시간. 1명이 아니라 0.8명`,refs:refs('D')});
+    if (diet && /위탁/.test(p.emp||''))
+      add({kind:'risk',rule:'dietOut',title:'위탁 급식업체 직원을 병원 인력으로 신고',det:'위탁업체 소속은 병원 인력이 아님 — 식대 가산 인력에서 제외',refs:refs('D')});
     if (yn(p.license)==='N')
-      add({sev:'r',id:p.id,rule:'license',title:'면허 미확인',det:(/조리/.test(p.job)?'조리사는 자격증이 아닌 「면허」가 있어야 산정됨. ':'')+'면허증 사본 확보 전까지 인력 산정 불가. 무자격 인력은 거짓청구 유형(체크리스트 I장)',refs:refOf(R),src:'staff',row:i});
-  });
-
-  for (const id in blocks){
-    const p = staffById[id];
-    blocks[id].forEach(b=>{
-      if (b.days<16) return;
-      const R = p?jobRef(p.job):'B';
-      add({sev:'r',id,rule:'absence',title:'16일 이상 연속 부재',det:`${dstr(b.s)} ~ ${dstr(b.e)} (${b.days}일${b.rows.length>1?`, 기록 ${b.rows.length}건이 이어짐`:''})${b.reasons.length?' · '+b.reasons.join(', '):''}. 해당 기간은 인력 산정에서 제외`,refs:refOf(R),src:'abs',row:b.rows[0]});
-    });
+      add({kind:'risk',rule:'license',title:'면허 미확인',det:(/조리/.test(p.job)?'조리사는 자격증이 아닌 「면허」가 있어야 산정됨. ':'')+'면허증 사본 확보 전까지 인력 산정 불가. 무자격 인력은 거짓청구 유형(체크리스트 I장)',refs:refs(R)});
   }
+  return F;
+}
 
-  let re; try { re = S.cats.trim()? new RegExp(S.cats.trim()) : null; } catch(e){ re=null; }
+function cardAnalysis(S, byId){
+  const F=[], flagged={}, farByDay={};
+  let re=null; try { re = String(S.cats||'').trim() ? new RegExp(String(S.cats).trim()) : null; } catch(e){}
+  const covered=(id,t)=>S.absences.some(a=>a.id===id && t>=dval(a.start) && t<=dval(a.end));
+  const flag=(id,t)=>{ if(id&&isFinite(t)) (flagged[id]=flagged[id]||new Set()).add(t); };
   S.cards.forEach((c,i)=>{
     if (!c.id && !c.date) return;
-    const p = staffById[c.id], R = p?jobRef(p.job):'B';
-    const km=num(c.km), work=yn(c.duringWork)==='Y', amt=num(c.amount);
-    const base = `${c.date||'날짜 없음'} · ${c.merchant||'가맹점 미상'}${isFinite(amt)?' · '+won(amt):''}`;
-    const link = {pg:'인력 산정 연계 · '+REF[R].pg};
-    if (work && isFinite(km) && km>=S.km)
-      add({sev:'r',id:c.id,rule:'cardFar',title:`근무시간 중 ${fmt(km,0)}km 떨어진 곳 결제`,det:`${base}. 근무 신고 시간에 병원 밖에 있었을 가능성`,refs:['체크리스트 K장 규칙 1',link],src:'card',row:i});
-    if (re && c.category && re.test(c.category))
-      add({sev:work?'r':'a',id:c.id,rule:'cardCat',title:`위험 업종 결제(${c.category}) · ${work?'근무시간 중':'근무시간 외'}`,det:`${base}. ${work?'근무로 신고된 시간의 결제':'근무시간 외라도 법인카드 사적 사용 소명 필요'}`,refs:['체크리스트 K장 규칙 2',link],src:'card',row:i});
-    if (yn(c.overseas)==='Y')
-      add({sev:'r',id:c.id,rule:'cardAbroad',title:'해외 결제',det:`${base}. 출국 의심 — 해당일 근무 신고 여부와 출입국 기록 대조`,refs:['체크리스트 K장 규칙 3',link],src:'card',row:i});
-    const q = p?dval(p.quit):NaN, cd=dval(c.date);
-    if (isFinite(q) && isFinite(cd) && cd>q)
-      add({sev:'r',id:c.id,rule:'cardQuit',title:'퇴사 후 법인카드 사용',det:`${base}. 퇴사일 ${p.quit} 이후 사용 — 인력 신고 기간과 대조`,refs:['체크리스트 K장 규칙 6',link],src:'card',row:i});
-    if (c.id && !p)
-      add({sev:'a',id:c.id,rule:'cardUnknown',title:'직원명부에 없는 직원ID',det:`${base}. 직원ID를 확인하세요`,refs:['체크리스트 K장'],src:'card',row:i});
+    const p=byId[c.id], R=p?jobRef(p.job):'B', k=num(c.km), work=yn(c.duringWork)==='Y', amt=num(c.amount), t=dval(c.date);
+    const base=`${c.date||'날짜 없음'} · ${c.merchant||'가맹점 미상'}${isFinite(amt)?' · '+won(amt):''}`;
+    const link={pg:'인력 산정 연계 · '+REF[R].pg}, b={id:c.id,src:'card',row:i,date:c.date};
+    if (work && k>=S.km){ F.push({...b,kind:'risk',rule:'card1',title:`근무시간 중 ${fmt(k,0)}km 떨어진 곳 결제`,det:`${base}. 근무 신고 시간에 병원 밖에 있었을 가능성`,refs:[{t:'체크리스트 K장 규칙 1'},link]}); flag(c.id,t); }
+    if (re && c.category && re.test(c.category)){ F.push({...b,kind:work?'risk':'warn',rule:'card2',title:`위험 업종 결제(${c.category}) · ${work?'근무시간 중':'근무시간 외'}`,det:`${base}. ${work?'근무로 신고된 시간의 결제':'근무시간 외라도 법인카드 사적 사용 소명 필요'}`,refs:[{t:'체크리스트 K장 규칙 2'},link]}); if(work) flag(c.id,t); }
+    if (yn(c.overseas)==='Y'){ F.push({...b,kind:'risk',rule:'card3',title:'해외 결제',det:`${base}. 출국 의심 — 해당일 근무 신고와 출입국 기록 대조`,refs:[{t:'체크리스트 K장 규칙 3'},link]}); flag(c.id,t); }
+    const q=p?dval(p.quit):NaN;
+    if (isFinite(q) && isFinite(t) && t>q) F.push({...b,kind:'risk',rule:'card6',title:'퇴사 후 법인카드 사용',det:`${base}. 퇴사일 ${p.quit} 이후 사용 — 인력 신고 기간과 대조`,refs:[{t:'체크리스트 K장 규칙 6'},link]});
+    if (c.id && !p) F.push({...b,kind:'warn',rule:'cardUnknown',title:'직원명부에 없는 직원ID',det:`${base}. 직원ID를 확인하세요`,refs:[{t:'체크리스트 K장'}]});
+    if (c.id && isFinite(t) && k>=S.km && !covered(c.id,t)) (farByDay[c.id+'|'+t]=farByDay[c.id+'|'+t]||[]).push(i);
   });
-  return {F, blocks, staffById};
+  // 규칙 4: 휴가·병가 기록 없는 날 원거리 결제 2건 이상
+  for (const key in farByDay){
+    const rows=farByDay[key]; if (rows.length<2) continue;
+    const [id,ts]=key.split('|'), t=+ts, p=byId[id], R=p?jobRef(p.job):'B';
+    F.push({id,src:'card',row:rows[0],rows,date:dstr(t),kind:'risk',rule:'card4',title:`부재 의심 — 휴가 기록 없는 날 원거리 결제 ${rows.length}건`,det:`${dstr(t)}: ${rows.map(r=>S.cards[r].merchant+'('+fmt(num(S.cards[r].km),0)+'km)').join(', ')}. 휴가·병가 기록이 없는데 하루 종일 병원 밖에 있었을 가능성`,refs:[{t:'체크리스트 K장 규칙 4'},{pg:'인력 산정 연계 · '+REF[R].pg}]});
+    flag(id,t);
+  }
+  // 규칙 5: 규칙 1~4에 걸린 날이 16일 이상 이어지면 연속 부재 추정
+  const blocks={};
+  for (const id in flagged){
+    const days=[...flagged[id]].sort((a,b)=>a-b), runs=[]; let s=days[0], prev=days[0];
+    for (let j=1;j<=days.length;j++){ const d=days[j]; if (d===prev+DAY){ prev=d; continue; } runs.push({s,e:prev,days:Math.round((prev-s)/DAY)+1}); s=prev=d; }
+    blocks[id]=runs.filter(r=>r.days>=16);
+    const p=byId[id], R=p?jobRef(p.job):'B';
+    blocks[id].forEach(r=>F.push({id,src:'card',row:-1,kind:'risk',rule:'card5',title:`연속 부재 추정 — 카드 기록상 ${r.days}일 연속 병원 밖`,det:`${dstr(r.s)} ~ ${dstr(r.e)}: 규칙 1~4에 걸린 날이 이어짐. 이 기간은 실제 인력 산정에서 빼고 등급을 다시 계산했습니다`,refs:[{t:'체크리스트 K장 규칙 5'},{pg:REF[R].pg}]}));
+  }
+  return {F, blocks};
 }
 
-function gradeOf(P,n,s){
-  if (!(n>0)) return {g:4,ratio:NaN,specPct:NaN};
-  const ratio=P/n, specPct=s/n;
-  return {g: ratio<=35 ? (specPct>=0.5?1:2) : (ratio<=40?3:4), ratio, specPct};
+function patientAvg(rows, Q, manual){
+  let sum=0, cov=0;
+  for (let t=Q.ps; t<=Q.pe; t+=DAY){
+    let v=null;
+    for (const r of rows){ const s=dval(r.start), e=dval(r.end), n=num(r.count); if (isFinite(s)&&isFinite(e)&&isFinite(n)&&t>=s&&t<=e) v=n; }
+    if (v!=null){ sum+=v; cov++; }
+  }
+  if (cov>0) return {P:round2(sum/cov), cov, src:'table'};
+  const m=num(manual);
+  return {P:isFinite(m)?round2(m):0, cov:0, src:isFinite(m)?'manual':'none'};
 }
-function doctorGrade(blocks){
-  const ev = dval(S.evalDate);
-  let dn=0, ds=0, rn=0, rs=0;
-  S.staff.filter(p=>p.id && p.job==='의사').forEach(p=>{
-    const decl = p.type==='비상근'?0.5:1;
-    dn+=decl; if (yn(p.spec)==='Y') ds+=decl;
-    const h=num(p.hours), d=num(p.days);
-    let real = h>=40 ? 1 : ((d>=3 && h>=20) ? 0.5 : 0);
-    if (yn(p.license)==='N') real=0;
-    if (isFinite(ev)){
-      const q=dval(p.quit); if (isFinite(q) && q<ev) real=0;
-      (blocks[p.id]||[]).forEach(b=>{ if (b.days>=16 && ev>=b.s && ev<=b.e) real=0; });
+
+function compute(S){
+  const Q=quarterInfo(S.year,S.q), qs=Object.assign(defaultQS(), S.quarters[Q.key]||{}), pr=Object.assign(defaultPrices(), S.prices||{});
+  const staff=[]; S.staff.forEach((p,i)=>{ if (String(p.id||'').trim()) staff.push({...p,_i:i}); });
+  const byId={}; staff.forEach(p=>byId[p.id]=p);
+  const F=staffFindings(staff);
+
+  // 연속 부재 16일 이상 (부재기록)
+  const blocks=absenceBlocks(S.absences), excl={};
+  for (const id in blocks) blocks[id].forEach(b=>{
+    if (b.days<16) return;
+    const p=byId[id], R=p?jobRef(p.job):'B';
+    F.push({id,src:'abs',row:b.rows[0],rows:b.rows,kind:'risk',rule:'absence',title:'16일 이상 연속 부재',det:`${dstr(b.s)} ~ ${dstr(b.e)} (${b.days}일${b.rows.length>1?`, 기록 ${b.rows.length}건이 이어짐`:''})${b.reasons.length?' · '+b.reasons.join(', '):''}. 그 기간만 인력 산정에서 제외`,refs:refs(R)});
+    (excl[id]=excl[id]||[]).push({s:b.s,e:b.e,src:'부재기록'});
+  });
+  const card=cardAnalysis(S,byId); F.push(...card.F);
+  for (const id in card.blocks) card.blocks[id].forEach(b=>(excl[id]=excl[id]||[]).push({s:b.s,e:b.e,src:'카드 추정'}));
+
+  const pat=patientAvg(S.patientRows||[], Q, qs.manualP), P=pat.P;
+  const frac=(p,decl)=>{
+    const hire=dval(p.hire), de=dval(p.declEnd), q=dval(p.quit), end=decl?(isFinite(de)?de:q):q;
+    let n=0, ex=0;
+    for (let t=Q.ps; t<=Q.pe; t+=DAY){
+      if (isFinite(hire)&&t<hire) continue;
+      if (isFinite(end)&&t>end) continue;
+      if (!decl && (excl[p.id]||[]).some(b=>t>=b.s&&t<=b.e)){ ex++; continue; }
+      n++;
     }
-    rn+=real; if (yn(p.spec)==='Y') rs+=real;
+    return {f:n/Q.pdays, n, ex};
+  };
+  const rows=[];   // 직원별 산정 내역
+  const note=(fr,why)=>[why, fr.ex?`부재 ${fr.ex}일 제외`:'', fr.n<Q.pdays-fr.ex?`재직 ${fr.n+fr.ex}/${Q.pdays}일`:''].filter(Boolean).join(' · ');
+
+  // 의사
+  let dD=0,dS=0,rD=0,rS=0;
+  staff.filter(p=>p.job==='의사').forEach(p=>{
+    const fd=frac(p,true), fr=frac(p,false), w=docWeight(p), sp=yn(p.spec)==='Y';
+    const dv=docDeclW(p)*fd.f, rv=w.w*fr.f;
+    dD+=dv; rD+=rv; if(sp){ dS+=dv; rS+=rv; }
+    rows.push({id:p.id,name:p.name,job:p.job+(sp?' (전문의)':''),cat:'의사',decl:dv,real:rv,note:note(fr,w.why)});
   });
-  const P = num(S.patients)||0;
-  const decl = gradeOf(P,dn,ds), real = gradeOf(P,rn,rs);
-  if (S.override) decl.g = Number(S.override);
-  return {dn,ds,rn,rs,decl,real,P};
+  const doc={declN:round2(dD),declS:round2(dS),realN:round2(rD),realS:round2(rS)};
+  doc.calcDecl=gradeDoc(P,doc.declN,doc.declS); doc.real=gradeDoc(P,doc.realN,doc.realS);
+  doc.decl=qs.docDecl?+qs.docDecl:doc.calcDecl; doc.declSrc=qs.docDecl?'분기 신고값':'신고 인력으로 계산';
+
+  // 간호
+  let nD=0,nR=0,nRN=0;
+  staff.filter(p=>/간호/.test(p.job)).forEach(p=>{
+    const fd=frac(p,true), fr=frac(p,false), w=nurseWeight(p);
+    const dv=nurseDeclW(p)*fd.f, rv=w.w*fr.f;
+    nD+=dv; nR+=rv; if (p.job==='간호사') nRN+=rv;
+    rows.push({id:p.id,name:p.name,job:p.job,cat:'간호',decl:dv,real:rv,note:note(fr,w.why)});
+  });
+  const nur={declN:round2(nD),realN:round2(nR),realRN:round2(nRN)};
+  nur.calcDecl=gradeNur(P,nur.declN); nur.real=gradeNur(P,nur.realN);
+  nur.decl=!qs.notice?6:(qs.nurDecl?+qs.nurDecl:nur.calcDecl);
+  nur.declSrc=!qs.notice?'통보서 미제출 → 6등급':(qs.nurDecl?'분기 신고값':'신고 인력으로 계산');
+  nur.share=nur.realN>0?nur.realRN/nur.realN:0;
+
+  // 영양사·조리사
+  let dy=0, dc=0;
+  staff.filter(p=>/영양|조리/.test(p.job)).forEach(p=>{
+    const fr=frac(p,false), w=dietWeight(p), rv=w.w*fr.f;
+    if (/영양/.test(p.job)) dy+=rv; else dc+=rv;
+    rows.push({id:p.id,name:p.name,job:p.job,cat:'식대',decl:NaN,real:rv,note:note(fr,w.why)});
+  });
+  const diet={y:round2(dy), c:round2(dc)};
+
+  // 필요인력
+  const ph=staff.filter(p=>p.job==='약사');
+  let phSum=0;
+  ph.forEach(p=>{ const fr=frac(p,false), h=num(p.hours), ok=yn(p.license)!=='N' && (P<200 ? h>=16 : h>=40); phSum+=ok?fr.f:0;
+    rows.push({id:p.id,name:p.name,job:p.job,cat:'필요인력',decl:NaN,real:ok?fr.f:0,note:note(fr, ok?(h>=40?'상근':'환자 200명 미만 · 주 16시간 이상'):`주 ${fmt(h,1)}시간 — 요건 미달`)}); });
+  const types={};
+  NEED_TYPES.forEach(j=>types[j]=0);
+  staff.filter(p=>NEED_TYPES.includes(p.job)).forEach(p=>{ const fr=frac(p,false), h=num(p.hours), ok=h>=40&&yn(p.license)!=='N'&&!/위탁|파견/.test(p.emp||''); types[p.job]+=ok?fr.f:0;
+    rows.push({id:p.id,name:p.name,job:p.job,cat:'필요인력',decl:NaN,real:ok?fr.f:0,note:note(fr, ok?'상근':`주 ${fmt(h,1)}시간 — 상근 아님`)}); });
+  const typeOK=NEED_TYPES.filter(j=>round2(types[j])>=1);
+  const need={ph:round2(phSum), phOK:round2(phSum)>=1, types, typeOK, equip:!!qs.equip};
+  need.ok=need.phOK && typeOK.length>=4 && need.equip;
+
+  // ===== 병원 단위 판정: 환수 위험 / 청구 누락 =====
+  const est=(unit)=>{ const u=num(unit); return isFinite(u)&&u>0 ? Math.round(u*P*Q.qdays) : null; };
+  const gradeAmt=(arr,a,b)=>{ const x=num(arr[a-1]), y=num(arr[b-1]); return isFinite(x)&&isFinite(y) ? Math.round(Math.abs(x-y)*P*Q.qdays) : null; };
+  const H=(o)=>F.push({id:'',src:'hosp',row:-1,...o});
+  const dRef=[{t:REF.B.sec},{pg:REF.B.pg},BILL], nRef=[{t:REF.C.sec},{pg:REF.C.pg},BILL];
+  const amtNote=(a,unitName)=>a==null?`금액: ${unitName} 단가를 입력하면 추정`:'';
+  if (doc.real>doc.decl) { const a=gradeAmt(pr.doc,doc.decl,doc.real); H({kind:'risk',rule:'docGrade',title:`의사 등급: 신고 ${doc.decl}등급 → 실제 ${doc.real}등급`,det:`실제 인정 의사 ${fmt(doc.realN)}명 (환자 ${fmt(P)}명, ${doc.realN>0?fmt(P/doc.realN)+':1':'의사 0명'}). 높게 청구한 입원료 차액 환수 대상. ${amtNote(a,'의사 등급별')}`,amt:a,refs:dRef}); }
+  if (doc.real<doc.decl) { const a=gradeAmt(pr.doc,doc.decl,doc.real); H({kind:'miss',rule:'docGrade',title:`의사 등급: 신고 ${doc.decl}등급 → 실제 ${doc.real}등급 가능 (더 받을 수 있음)`,det:`실제 인정 의사 ${fmt(doc.realN)}명, 전문의 ${fmt(doc.realS)}명. 다음 분기 신고 등급을 올릴 수 있는지 확인. ${amtNote(a,'의사 등급별')}`,amt:a,refs:dRef}); }
+  if (nur.real>nur.decl) { const a=gradeAmt(pr.nur,nur.decl,nur.real); H({kind:'risk',rule:'nurGrade',title:`간호 등급: 신고 ${nur.decl}등급 → 실제 ${nur.real}등급`,det:`실제 간호인력 ${fmt(nur.realN)}명 (환자 ${fmt(P)}명, ${nur.realN>0?fmt(P/nur.realN)+':1':'0명'}). 신고 ${fmt(nur.declN)}명과 차이. ${amtNote(a,'간호 등급별')}`,amt:a,refs:nRef}); }
+  if (nur.real<nur.decl) { const a=gradeAmt(pr.nur,nur.decl,nur.real); H({kind:'miss',rule:'nurGrade',title:!qs.notice?`간호 분기 통보서 미제출로 6등급 적용 — 실제 ${nur.real}등급 가능`:`간호 등급: 신고 ${nur.decl}등급 → 실제 ${nur.real}등급 가능 (더 받을 수 있음)`,det:`실제 간호인력 ${fmt(nur.realN)}명 (${fmt(P/nur.realN)}:1). ${!qs.notice?'통보서를 내면 높은 등급 적용 가능. ':''}${amtNote(a,'간호 등급별')}`,amt:a,refs:nRef}); }
+  // 간호사 비율 2/3 가산
+  const rnOK = nur.real<=5 && nur.share>=2/3;
+  if (qs.cNurse && !rnOK) H({kind:'risk',rule:'nurRatio',title:'간호사 비율 가산을 청구 중이나 요건 미충족',det:`요건: 간호 1~5등급 + 간호사가 간호인력의 2/3 이상. 실제 ${nur.real}등급, 간호사 비율 ${fmt(nur.share*100,1)}%`,amt:est(pr.nurse),refs:[{t:REF.C.sec},{pg:REF.C.pg}]});
+  if (!qs.cNurse && rnOK) H({kind:'miss',rule:'nurRatio',title:'간호사 비율 가산(1일 2,000원) 청구 누락',det:`실제 ${nur.real}등급, 간호사 ${fmt(nur.realRN)}명 / 간호인력 ${fmt(nur.realN)}명 = ${fmt(nur.share*100,1)}% (2/3 이상)${!qs.notice?'. 통보서 제출이 먼저 필요':''}`,amt:est(pr.nurse),refs:[{t:REF.C.sec},{pg:REF.C.pg}]});
+  // 필요인력 별도 보상
+  const needDet=`약사 ${need.phOK?'충족':'미충족'}(${fmt(need.ph)}명) · 상근 직종 ${typeOK.length}개(${typeOK.join(', ')||'없음'}) · 장비 ${need.equip?'사용 가능':'사용 불가'}`;
+  if (qs.cNeed && !need.ok) H({kind:'risk',rule:'needStaff',title:'필요인력 별도 보상을 청구 중이나 요건 미충족',det:`요건: 약사 + 5개 직종 중 4개 이상 상근 + 장비 사용 가능. 현재 ${needDet}`,amt:est(pr.need),refs:[{t:REF.E.sec},{pg:REF.E.pg}]});
+  if (!qs.cNeed && need.ok) H({kind:'miss',rule:'needStaff',title:'필요인력 별도 보상(1일 1,710원) 청구 누락',det:needDet,amt:est(pr.need),refs:[{t:REF.E.sec},{pg:REF.E.pg}]});
+  // 식대 가산 (병원급: 영양사·조리사 각각 2명 이상)
+  [['dietY','영양사',diet.y,qs.cDietY,pr.dietY],['dietC','조리사',diet.c,qs.cDietC,pr.dietC]].forEach(([rule,nm,cnt,claimed,unit])=>{
+    const ok=cnt>=2, a=est(unit);
+    if (claimed && !ok) H({kind:'risk',rule,title:`식대 ${nm} 가산을 청구 중이나 인력 부족`,det:`인정 ${nm} ${fmt(cnt)}명 (병원급 2명 이상 필요). ${a==null?`금액: ${nm} 가산 단가를 입력하면 추정`:''}`,amt:a,refs:[{t:REF.D.sec},{pg:REF.D.pg}]});
+    if (!claimed && ok) H({kind:'miss',rule,title:`식대 ${nm} 가산 청구 누락`,det:`인정 ${nm} ${fmt(cnt)}명 (2명 이상 충족). ${a==null?`금액: ${nm} 가산 단가를 입력하면 추정`:''}`,amt:a,refs:[{t:REF.D.sec},{pg:REF.D.pg}]});
+  });
+
+  return {Q, qs, pr, P, pat, doc, nur, diet, need, rnOK, F, rows, excl, blocks, cardBlocks:card.blocks, byId};
+}
+/* ===================== ENGINE END ===================== */
+
+/* ===================== 상태 · 예시 데이터 ===================== */
+const S = {};
+const STAFF_COLS = [
+  {k:'id',h:'직원ID',t:'text',w:64},{k:'name',h:'이름',t:'text',w:104},{k:'job',h:'직종',t:'job'},
+  {k:'spec',h:'전문의',t:'yn'},{k:'type',h:'신고형태',t:'sel',o:['상근','비상근']},
+  {k:'emp',h:'고용형태',t:'sel',o:['정규직','기간제·계약직','파견','위탁업체']},{k:'contract',h:'계약(개월)',t:'num'},
+  {k:'role',h:'직책·특이',t:'sel',o:['','간호감독','노조 전임','순환근무','출산휴가 대체']},
+  {k:'hours',h:'실제 주당 시간',t:'num'},{k:'days',h:'실제 주당 일수',t:'num'},
+  {k:'declPlace',h:'신고 배치',t:'text',w:66},{k:'realPlace',h:'실제 배치',t:'text',w:66},
+  {k:'hire',h:'입사일',t:'date'},{k:'quit',h:'퇴사일',t:'date'},{k:'declEnd',h:'신고상 근무 종료일',t:'date'},
+  {k:'license',h:'면허 확인',t:'yn'}];
+const ABS_COLS = [{k:'id',h:'직원ID',t:'staff'},{k:'start',h:'시작일',t:'date'},{k:'end',h:'종료일',t:'date'},{k:'_days',h:'일수',t:'calc'},{k:'reason',h:'사유',t:'text',w:200}];
+const CARD_COLS = [{k:'date',h:'승인일',t:'date'},{k:'id',h:'직원ID',t:'staff'},{k:'merchant',h:'가맹점',t:'text',w:150},{k:'category',h:'업종',t:'text',w:90},
+  {k:'km',h:'병원과 거리(km)',t:'num'},{k:'overseas',h:'해외',t:'yn'},{k:'duringWork',h:'근무시간 중',t:'yn'},{k:'amount',h:'금액(원)',t:'num'}];
+const PAT_COLS = [{k:'start',h:'시작일',t:'date'},{k:'end',h:'종료일',t:'date'},{k:'count',h:'일평균 입원환자 수',t:'num'},{k:'memo',h:'메모',t:'text',w:220}];
+const TABLES = {staff:{label:'직원명부',cols:STAFF_COLS}, absences:{label:'부재기록',cols:ABS_COLS}, cards:{label:'법인카드',cols:CARD_COLS}, patientRows:{label:'입원환자 수',cols:PAT_COLS}};
+const JOBS = ['의사','간호사','간호조무사','영양사','조리사','약사','방사선사','임상병리사','물리치료사','의무기록사','사회복지사','작업치료사','기타'];
+let curTab='staff', curFilter='all', dirty=false;
+
+function emptyState(){
+  const now=new Date();
+  Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices()});
+}
+function sample(){
+  emptyState();
+  const st=(id,name,job,o)=>({id,name,job,spec:'N',type:'상근',emp:'정규직',contract:'',role:'',hours:40,days:5,declPlace:'',realPlace:'',hire:'2023-01-02',quit:'',declEnd:'',license:'Y',...o});
+  const W={declPlace:'병동',realPlace:'병동'};
+  S.staff=[
+    st('D01','김의사(예시)','의사',{spec:'Y',...W,hire:'2023-01-02'}),
+    st('D02','이의사(예시)','의사',{hours:16,days:2,...W,hire:'2023-03-01'}),
+    st('D03','박의사(예시)','의사',{spec:'Y',type:'비상근',hours:18,days:3,...W,hire:'2024-02-01'}),
+    st('D04','조의사(예시)','의사',{emp:'기간제·계약직',contract:2,...W,hire:'2026-05-01'}),
+    st('N01','최간호(예시)','간호사',{declPlace:'병동',realPlace:'외래',hire:'2022-04-01'}),
+    st('N02','정간호(예시)','간호사',{...W,hire:'2022-05-01',quit:'2026-06-30',declEnd:'2026-08-31'}),
+    st('N03','한간호(예시)','간호사',{...W,hire:'2021-09-01'}),
+    st('N05','문간호(예시)','간호사',{...W,hire:'2023-11-01'}),
+    st('N06','배간호(예시)','간호사',{type:'비상근',hours:32,days:4,...W,hire:'2024-03-01'}),
+    st('N07','신간호(예시)','간호사',{role:'간호감독',...W,hire:'2020-03-02'}),
+    st('N08','장간호(예시)','간호사',{...W,hire:'2022-08-01'}),
+    st('N09','류조무(예시)','간호조무사',{emp:'기간제·계약직',contract:12,...W,hire:'2025-12-01'}),
+    st('N10','홍간호(예시)','간호사',{role:'출산휴가 대체',...W,hire:'2026-10-01'}),
+    st('C01','오조리(예시)','조리사',{emp:'위탁업체',declPlace:'급식',realPlace:'급식',license:'N',hire:'2024-06-01'}),
+    st('Y01','윤영양(예시)','영양사',{hours:30,declPlace:'급식',realPlace:'급식',hire:'2025-01-02'}),
+    st('R01','송약사(예시)','약사',{type:'비상근',hours:20,days:3,declPlace:'약제실',realPlace:'약제실',hire:'2022-01-03'}),
+    st('X01','남방사(예시)','방사선사',{declPlace:'영상실',realPlace:'영상실',hire:'2022-02-01'}),
+    st('L01','임병리(예시)','임상병리사',{declPlace:'검사실',realPlace:'검사실',hire:'2023-05-02'}),
+    st('P01','강물리(예시)','물리치료사',{declPlace:'물리치료실',realPlace:'물리치료실',hire:'2023-07-03'}),
+    st('S01','권복지(예시)','사회복지사',{declPlace:'원무',realPlace:'원무',hire:'2024-09-02'}),
+  ];
+  S.absences=[
+    {id:'N03',start:'2026-07-01',end:'2026-07-20',reason:'병가(타 병원 입원)'},
+    {id:'D01',start:'2026-08-03',end:'2026-08-07',reason:'연차'},
+    {id:'P01',start:'2026-08-05',end:'2026-08-14',reason:'연차'},
+    {id:'P01',start:'2026-08-15',end:'2026-08-22',reason:'병가'},
+  ];
+  S.cards=[
+    {date:'2026-09-10',id:'D02',merchant:'OO컨트리클럽(예시)',category:'골프장',km:85,overseas:'N',duringWork:'Y',amount:320000},
+    {date:'2026-09-10',id:'D02',merchant:'OO한정식(예시)',category:'음식점',km:88,overseas:'N',duringWork:'N',amount:95000},
+    {date:'2026-10-02',id:'D01',merchant:'해외 호텔(예시)',category:'숙박',km:'',overseas:'Y',duringWork:'Y',amount:450000},
+    {date:'2026-08-14',id:'N02',merchant:'OO마트(예시)',category:'마트',km:3,overseas:'N',duringWork:'N',amount:52000},
+    {date:'2026-08-31',id:'N01',merchant:'OO식당(예시)',category:'음식점',km:2,overseas:'N',duringWork:'Y',amount:15000},
+    {date:'2026-10-17',id:'D03',merchant:'OO리조트(예시)',category:'리조트',km:140,overseas:'N',duringWork:'N',amount:280000},
+    {date:'2026-10-21',id:'N03',merchant:'OO주유소(예시)',category:'주유',km:42,overseas:'N',duringWork:'Y',amount:70000},
+  ];
+  // N08: 2026-08-10 ~ 08-27 해외 결제가 매일 이어짐 (18일) → 규칙 5
+  for (let t=dval('2026-08-10'); t<=dval('2026-08-27'); t+=DAY){
+    const k=(t-dval('2026-08-10'))/DAY;
+    S.cards.push({date:dstr(t),id:'N08',merchant:['해외 식당(예시)','해외 마트(예시)','해외 교통(예시)'][k%3],category:['음식점','마트','교통'][k%3],km:'',overseas:'Y',duringWork:k%7<5?'Y':'N',amount:30000+(k%4)*12000});
+  }
+  S.patientRows=[
+    {start:'2026-06-15',end:'2026-09-14',count:36.4,memo:'가상 예시 (2026년 4분기 산정 기간)'},
+    {start:'2026-09-15',end:'2026-12-14',count:24.2,memo:'가상 예시 (2027년 1분기 산정 기간)'},
+  ];
+  S.year=2026; S.q=4;
+  S.quarters={
+    '2026Q4':{...defaultQS(), cNurse:true, cNeed:true, cDietY:true},
+    '2027Q1':{...defaultQS(), docDecl:'1', nurDecl:'5'},
+  };
 }
 
-/* ================= 렌더 ================= */
+/* ===================== 화면 ===================== */
 const $ = id => document.getElementById(id);
-const RULE_LABEL = {fulltime:'상근 시간 미달',parttime:'시간제 미달',absence:'16일 연속 부재',ward:'간호 배치 불일치',quit:'퇴사 후 신고',diet:'영양·조리 32시간',license:'면허 미확인',cardFar:'카드: 원거리',cardCat:'카드: 위험 업종',cardAbroad:'카드: 해외',cardQuit:'카드: 퇴사 후',cardUnknown:'카드: ID 불명'};
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RULE_LABEL = {fulltime:'상근 시간 미달',parttime:'시간제 미달',contract:'3개월 미만 계약',nurseShort:'16시간 미만',ward:'간호 배치 불일치',nurseRole:'전담 아닌 간호인력',aideContract:'계약직 조무사 환산',quit:'퇴사 후 신고',diet:'영양·조리 32시간',diet08:'0.8명 환산',dietOut:'위탁 급식',license:'면허 미확인',absence:'16일 연속 부재',
+  card1:'카드: 원거리',card2:'카드: 위험 업종',card3:'카드: 해외',card4:'카드: 부재 의심',card5:'카드: 연속 부재 추정',card6:'카드: 퇴사 후',cardUnknown:'카드: ID 불명',
+  docGrade:'의사 등급',nurGrade:'간호 등급',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
+const KIND = {risk:'환수 위험', miss:'청구 누락', warn:'주의'};
+const curQS = () => { const k=`${S.year}Q${S.q}`; return S.quarters[k]=Object.assign(defaultQS(), S.quarters[k]||{}); };
+let R = null;
 
 function renderAll(){ renderTabs(); renderTable(); renderResults(); }
 
-function renderResults(){
-  const {F, blocks, staffById} = judge();
-  const G = doctorGrade(blocks);
-  const red = F.filter(f=>f.sev==='r'), amber = F.filter(f=>f.sev==='a');
-  const people = new Set(red.map(f=>f.id));
-  const mismatch = G.decl.g!==G.real.g;
-  // summary
-  $('summary').innerHTML = [
-    `<div class="stat ${red.length?'red':'ok'}"><div class="k">위험 경고</div><div class="v">${red.length}건</div></div>`,
-    `<div class="stat ${amber.length?'amber':''}"><div class="k">주의</div><div class="v">${amber.length}건</div></div>`,
-    `<div class="stat ${people.size?'red':'ok'}"><div class="k">위험 항목이 있는 직원</div><div class="v">${people.size} / ${S.staff.filter(p=>p.id).length}명</div></div>`,
-    `<div class="stat ${mismatch?'red':'ok'}"><div class="k">의사 등급 (신고 → 실제)</div><div class="v">${G.decl.g} → ${G.real.g}등급</div></div>`,
-  ].join('');
-  // grade
-  $('gDeclN').textContent = fmt(G.dn)+'명'; $('gDeclS').textContent = fmt(G.ds)+'명';
-  $('gRealN').textContent = fmt(G.rn)+'명'; $('gRealS').textContent = fmt(G.rs)+'명';
-  $('gDecl').textContent = G.decl.g+'등급'; $('gReal').textContent = G.real.g+'등급';
-  const rtxt = (x,n)=> n>0 ? `환자:의사 ${fmt(x.ratio)}:1 · 전문의 ${fmt(x.specPct*100,0)}%` : '인정 의사 0명';
-  $('gDeclR').textContent = (S.override?'직접 지정 · ':'')+rtxt(G.decl,G.dn); $('gRealR').textContent = rtxt(G.real,G.rn);
-  $('gCompare').className = 'compare'+(mismatch?' bad':'');
-  const b = $('gBanner');
-  if (mismatch && G.real.g>G.decl.g){ b.className='banner bad'; b.textContent=`⚠ 신고 ${G.decl.g}등급, 실제 ${G.real.g}등급 — 높게 청구한 입원료 차액 환수 대상. 의사 근무기록과 신고 내용을 바로잡으세요.`; }
-  else if (mismatch){ b.className='banner bad'; b.textContent=`⚠ 신고 ${G.decl.g}등급과 실제 ${G.real.g}등급이 다릅니다. 신고 내용을 확인하세요.`; }
-  else { b.className='banner good'; b.textContent=`신고 등급과 실제 등급이 일치합니다 (${G.real.g}등급).`; }
+function refHtml(r){ return r.map(x=>x.pg?`<span class="pg">${esc(x.pg)}</span>`:`<span>${esc(x.t)}</span>`).join(''); }
 
-  // filters
-  const counts = {}; F.forEach(f=>counts[f.rule]=(counts[f.rule]||0)+1);
-  const keys = Object.keys(RULE_LABEL).filter(k=>counts[k]);
+function renderResults(){
+  R = compute(S);
+  const {Q,P,pat,doc,nur,diet,need,F,qs} = R;
+  // 기간
+  $('periodInfo').innerHTML = `산정 기간 <b>${dstr(Q.ps)} ~ ${dstr(Q.pe)}</b> (${Q.pdays}일) · 적용 기간 ${dstr(Q.qs)} ~ ${dstr(Q.qe)} (${Q.qdays}일)`;
+  $('patAuto').textContent = `${fmt(P)}명` + (pat.src==='table'?(pat.cov<Q.pdays?` (기록 ${pat.cov}일 평균)`:' (입원환자 수 표)'):pat.src==='manual'?' (직접 입력)':' (입력 없음)');
+
+  // 요약
+  const risk=F.filter(f=>f.kind==='risk'), miss=F.filter(f=>f.kind==='miss'), warn=F.filter(f=>f.kind==='warn');
+  const sum=a=>a.filter(f=>f.amt!=null).reduce((s,f)=>s+f.amt,0), cntA=a=>a.filter(f=>f.amt!=null).length;
+  $('summary').innerHTML =
+    `<div class="big risk"><div class="k">환수 위험</div><div class="v">${risk.length}건${cntA(risk)?` · ${won(sum(risk))}`:''}</div><div class="s">직원 ${new Set(risk.filter(f=>f.id).map(f=>f.id)).size}명 · 병원 단위 ${risk.filter(f=>!f.id).length}건</div><div class="est">금액은 추정 — 단가가 있는 ${cntA(risk)}건만 합산 (1일 단가 × 환자 ${fmt(P)}명 × ${Q.qdays}일)</div></div>`+
+    `<div class="big miss"><div class="k">청구 누락 (받을 돈)</div><div class="v">${miss.length}건${cntA(miss)?` · ${won(sum(miss))}`:''}</div><div class="s">${miss.map(f=>RULE_LABEL[f.rule]).join(' · ')||'찾은 항목 없음'}</div><div class="est">금액은 추정 — 단가가 있는 ${cntA(miss)}건만 합산 (1일 단가 × 환자 ${fmt(P)}명 × ${Q.qdays}일)</div></div>`;
+  $('subsum').textContent = `주의 ${warn.length}건 · ${Q.label} 기준 · 직원 ${R.rows.length}명 산정`;
+
+  // 등급 카드
+  const gcard=(title,g,declLine,realLine,unit,ratioLine,ref,small)=>{
+    const st=g.real>g.decl?'bad':g.real<g.decl?'up':'';
+    const ban=st==='bad'?`<div class="banner bad">⚠ 신고 ${g.decl}등급, 실제 ${g.real}등급 — 환수 위험</div>`:st==='up'?`<div class="banner up">↑ 실제 ${g.real}등급 가능 — 신고 ${g.decl}등급보다 높음 (청구 누락)</div>`:`<div class="banner good">신고 등급과 실제 등급 일치 (${g.real}등급)</div>`;
+    return `<h3>${title}</h3><div class="compare ${st}"><div class="gbox"><div class="k">신고 등급</div><div class="v">${g.decl}등급</div><div class="s">${esc(g.declSrc)}</div></div><div class="arrow">→</div><div class="gbox real"><div class="k">실제 등급</div><div class="v">${g.real}등급</div><div class="s">${ratioLine}</div></div></div>${ban}
+      <table class="kv">${declLine}${realLine}</table>${small||''}<div class="ref row">${refHtml(ref)}</div>`;
+  };
+  $('gDoc').innerHTML = gcard('의사 인력 등급',doc,
+    `<tr><td>신고 의사 수 (전문의)</td><td>${fmt(doc.declN)}명 (${fmt(doc.declS)}명)</td></tr><tr><td>신고 인력 기준 등급</td><td>${doc.calcDecl}등급</td></tr>`,
+    `<tr><td>실제 인정 의사 수 (전문의)</td><td>${fmt(doc.realN)}명 (${fmt(doc.realS)}명)</td></tr>`, '',
+    doc.realN>0?`${fmt(P/doc.realN)}:1 · 전문의 ${fmt(doc.realS/doc.realN*100,1)}%`:'인정 의사 0명',
+    [{t:REF.B.sec},{pg:REF.B.pg},BILL], `<p class="note">1등급 35:1 이하+전문의 50% 이상 · 2등급 35:1 이하 · 3등급 35:1 초과 40:1 이하 · 4등급 40:1 초과</p>`);
+  $('gNur').innerHTML = gcard('간호 인력 등급',nur,
+    `<tr><td>신고 간호인력</td><td>${fmt(nur.declN)}명</td></tr><tr><td>신고 인력 기준 등급</td><td>${nur.calcDecl}등급</td></tr>`,
+    `<tr><td>실제 간호인력 (간호사)</td><td>${fmt(nur.realN)}명 (${fmt(nur.realRN)}명, ${fmt(nur.share*100,1)}%)</td></tr><tr><td>분기 통보서</td><td>${qs.notice?'제출':'미제출'}</td></tr>`, '',
+    nur.realN>0?`${fmt(P/nur.realN)}:1`:'간호인력 0명',
+    [{t:REF.C.sec},{pg:REF.C.pg},BILL], `<p class="note">1등급 4.5:1 미만 · 2등급 5:1 미만 · 3등급 5.5:1 미만 · 4등급 6:1 미만 · 5등급 6.5:1 미만 · 6등급 6.5:1 이상<br><small>등급 숫자는 심평원 2020년 자료 기준, 최신 고시로 확인 필요</small></p>`);
+
+  // 가산 요건 표
+  const fmark=(ok,claimed)=>{
+    if (ok && claimed) return '<span class="pill ok">정상 청구</span>';
+    if (!ok && claimed) return '<span class="pill r">환수 위험</span>';
+    if (ok && !claimed) return '<span class="pill b">청구 누락</span>';
+    return '<span class="pill no">해당 없음</span>';
+  };
+  const reqRows=[
+    ['간호사 비율 가산 (1일 2,000원)', `간호 1~5등급 + 간호사 2/3 이상 → 실제 ${nur.real}등급, ${fmt(nur.share*100,1)}%`, R.rnOK, qs.cNurse, REF.C.pg],
+    ['필요인력 별도 보상 (1일 1,710원)', `약사 ${need.phOK?'✓':'✗'} · 상근 직종 ${need.typeOK.length}/4 (${need.typeOK.join(', ')||'없음'}) · 장비 ${need.equip?'✓':'✗'}`, need.ok, qs.cNeed, REF.E.pg],
+    ['식대 영양사 가산', `영양사 ${fmt(diet.y)}명 / 2명 이상`, diet.y>=2, qs.cDietY, REF.D.pg],
+    ['식대 조리사 가산', `조리사 ${fmt(diet.c)}명 / 2명 이상 (면허·병원 소속)`, diet.c>=2, qs.cDietC, REF.D.pg],
+  ];
+  $('reqTable').innerHTML = `<table class="req"><thead><tr><th>항목</th><th>요건 확인</th><th>요건</th><th>청구 중</th><th>판정</th><th>근거</th></tr></thead><tbody>`+
+    reqRows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${r[2]?'<span class="pill ok">충족</span>':'<span class="pill no">미충족</span>'}</td><td>${r[3]?'예':'아니오'}</td><td>${fmark(r[2],r[3])}</td><td><span class="small">${r[4]}</span></td></tr>`).join('')+`</tbody></table>`;
+
+  // 산정 내역
+  $('calcTable').innerHTML = `<p class="note">산정 기간 ${Q.pdays}일의 하루 평균. 소수점 셋째 자리에서 반올림하기 전 값을 직원별로 보여 줍니다.</p><div class="tblwrap"><table class="plain"><thead><tr><th>구분</th><th>직원ID</th><th>이름</th><th>직종</th><th>신고 인정</th><th>실제 인정</th><th>사유</th></tr></thead><tbody>`+
+    R.rows.map(r=>`<tr><td>${r.cat}</td><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.job)}</td><td class="n">${isFinite(r.decl)?fmt(r.decl,3):'–'}</td><td class="n">${fmt(r.real,3)}</td><td>${esc(r.note)}</td></tr>`).join('')+`</tbody></table></div>`;
+
+  // 필터
+  const counts={}; F.forEach(f=>{counts['r:'+f.rule]=(counts['r:'+f.rule]||0)+1; counts['k:'+f.kind]=(counts['k:'+f.kind]||0)+1;});
   if (curFilter!=='all' && !counts[curFilter]) curFilter='all';
-  $('filters').innerHTML = `<button data-f="all" class="${curFilter==='all'?'on':''}">전체 ${F.length}</button>` + keys.map(k=>`<button data-f="${k}" class="${curFilter===k?'on':''}">${RULE_LABEL[k]} ${counts[k]}</button>`).join('');
-  // findings grouped by person
-  const shown = F.filter(f=>curFilter==='all'||f.rule===curFilter);
-  if (!shown.length){ $('findings').innerHTML = `<div class="empty">${S.staff.length?'판정 기준에 걸린 항목이 없습니다.':'직원명부를 입력하거나 엑셀 파일을 불러오세요.'}</div>`; }
+  $('filters').innerHTML = `<button data-f="all" class="${curFilter==='all'?'on':''}">전체 ${F.length}</button>`+
+    ['risk','miss','warn'].filter(k=>counts['k:'+k]).map(k=>`<button data-f="k:${k}" class="${curFilter==='k:'+k?'on':''}">${KIND[k]} ${counts['k:'+k]}</button>`).join('')+
+    `<span class="sep"></span>`+Object.keys(RULE_LABEL).filter(k=>counts['r:'+k]).map(k=>`<button data-f="r:${k}" class="${curFilter==='r:'+k?'on':''}">${RULE_LABEL[k]} ${counts['r:'+k]}</button>`).join('');
+
+  // 판정 목록
+  const shown=F.filter(f=>curFilter==='all'||curFilter==='k:'+f.kind||curFilter==='r:'+f.rule);
+  if (!shown.length) $('findings').innerHTML=`<div class="empty">${S.staff.length?'판정 기준에 걸린 항목이 없습니다.':'직원명부를 입력하거나 엑셀 파일을 불러오세요.'}</div>`;
   else {
-    const groups = {}; shown.forEach(f=>(groups[f.id||'(ID 없음)']=groups[f.id||'(ID 없음)']||[]).push(f));
-    const order = Object.keys(groups).sort((a,b)=>groups[b].filter(f=>f.sev==='r').length-groups[a].filter(f=>f.sev==='r').length || a.localeCompare(b));
+    const groups={}; shown.forEach(f=>(groups[f.id]=groups[f.id]||[]).push(f));
+    const kOrd={risk:0,miss:1,warn:2};
+    const order=Object.keys(groups).sort((a,b)=> (a===''?-1:b===''?1:0) || groups[b].filter(f=>f.kind==='risk').length-groups[a].filter(f=>f.kind==='risk').length || a.localeCompare(b));
+    const one=f=>`<div class="finding"><span class="sev ${f.kind}">${KIND[f.kind]}</span><div class="what"><b>${esc(f.title)}</b><span class="det">${esc(f.det)}</span>${f.amt!=null?`<span class="amt ${f.kind==='risk'?'r':'b'}">추정 ${won(f.amt)}</span>`:''}</div><div class="ref">${refHtml(f.refs)}</div></div>`;
     $('findings').innerHTML = order.map(id=>{
-      const p = staffById[id], list = groups[id].sort((a,b)=>(a.sev>b.sev?-1:1));
-      return `<div class="person"><div class="ph"><b>${esc(p?p.name:'명부에 없음')}</b><span class="id">${esc(id)}</span><span>${esc(p?p.job+' · '+(p.type||''):'')}</span><span class="cnt">위험 ${list.filter(f=>f.sev==='r').length} · 주의 ${list.filter(f=>f.sev==='a').length}</span></div>`+
-        list.map(f=>`<div class="finding"><span class="sev ${f.sev}">${f.sev==='r'?'위험':'주의'}</span><div class="what"><b>${esc(f.title)}</b><span class="det">${esc(f.det)}</span></div><div class="ref">${f.refs.map(r=>typeof r==='string'?`<span>${esc(r)}</span>`:`<span class="pg">${esc(r.pg)}</span>`).join('')}</div></div>`).join('')+`</div>`;
+      const p=R.byId[id], list=groups[id].sort((a,b)=>kOrd[a.kind]-kOrd[b.kind]);
+      const byRule={}; list.forEach(f=>(byRule[f.rule]=byRule[f.rule]||[]).push(f));
+      const body=Object.values(byRule).map(fs=> fs.length<=3 ? fs.map(one).join('') : fs.slice(0,2).map(one).join('')+`<details class="more"><summary>같은 항목 ${fs.length-2}건 더 보기 (${esc(fs[2].date||'')} ~ ${esc(fs[fs.length-1].date||'')})</summary>${fs.slice(2).map(one).join('')}</details>`).join('');
+      const head = id==='' ? `<b>병원 전체</b><span>${esc(R.Q.label)} 등급·가산</span>` : `<b>${esc(p?p.name:'명부에 없음')}</b><span class="id">${esc(id)}</span><span>${esc(p?[p.job,p.type,p.emp!=='정규직'?p.emp:'',p.role].filter(Boolean).join(' · '):'')}</span>`;
+      return `<div class="person${id===''?' hosp':''}"><div class="ph">${head}<span class="cnt">환수 위험 ${list.filter(f=>f.kind==='risk').length} · 청구 누락 ${list.filter(f=>f.kind==='miss').length} · 주의 ${list.filter(f=>f.kind==='warn').length}</span></div>${body}</div>`;
     }).join('');
   }
-  // row markers in current table
-  const rowF = {}; const srcKey = {staff:'staff',absences:'abs',cards:'card'}[curTab];
+
+  // 입력 표 행 표시
+  const rowF={};
   F.forEach(f=>{
-    if (curTab==='staff' && f.src!=='card' && staffById[f.id]) (rowF[staffById[f.id]._i]=rowF[staffById[f.id]._i]||[]).push(f);
-    else if (f.src===srcKey && curTab!=='staff') (rowF[f.row]=rowF[f.row]||[]).push(f);
+    if (!f.id && curTab!=='patientRows') return;
+    if (curTab==='staff' && f.src!=='card' && R.byId[f.id]) (rowF[R.byId[f.id]._i]=rowF[R.byId[f.id]._i]||[]).push(f);
+    else if (curTab==='absences' && f.src==='abs') (f.rows||[f.row]).forEach(r=>(rowF[r]=rowF[r]||[]).push(f));
+    else if (curTab==='cards' && f.src==='card') (f.rows||[f.row]).forEach(r=>(rowF[r]=rowF[r]||[]).push(f));
   });
-  if (curTab==='absences'){ for (const id in blocks) blocks[id].forEach(b=>{ if(b.days>=16) b.rows.forEach(r=>{ if(!rowF[r]) rowF[r]=[{sev:'r',rule:'absence'}]; }); }); }
+  if (curTab==='cards') for (const id in R.cardBlocks) R.cardBlocks[id].forEach(b=>S.cards.forEach((c,i)=>{ if(c.id===id&&dval(c.date)>=b.s&&dval(c.date)<=b.e) (rowF[i]=rowF[i]||[]).push({kind:'risk',rule:'card5'}); }));
   document.querySelectorAll('#tableHost tbody tr').forEach(tr=>{
     const i=+tr.dataset.i, fs=rowF[i]||[];
-    tr.className = fs.some(f=>f.sev==='r')?'r':(fs.length?'a':'');
-    const w = tr.querySelector('td.w'); if (w) w.innerHTML = [...new Map(fs.map(f=>[f.rule,f])).values()].map(f=>`<span class="t ${f.sev==='a'?'a':''}">${RULE_LABEL[f.rule]}</span>`).join('');
-    if (curTab==='absences'){ const a=S.absences[i], c=tr.querySelector('td.calc'); const s=dval(a.start),e=dval(a.end); c.textContent = isFinite(s)&&isFinite(e)&&e>=s ? (Math.round((e-s)/DAY)+1)+'일' : ''; }
+    tr.className = fs.some(f=>f.kind==='risk')?'r':(fs.length?'a':'');
+    const w=tr.querySelector('td.w'); if (w) w.innerHTML=[...new Map(fs.map(f=>[f.rule,f])).values()].map(f=>`<span class="t ${f.kind!=='risk'?'a':''}">${RULE_LABEL[f.rule]}</span>`).join('');
+    if (curTab==='absences'){ const a=S.absences[i], c=tr.querySelector('td.calc'); const s=dval(a.start), e=dval(a.end); c.textContent=isFinite(s)&&isFinite(e)&&e>=s?(Math.round((e-s)/DAY)+1)+'일':''; }
   });
 }
 
-function renderTabs(){
-  $('tabs').innerHTML = Object.entries(TABLES).map(([k,t])=>`<button data-tab="${k}" class="${k===curTab?'on':''}">${t.label}<span class="c">${S[k].length}</span></button>`).join('');
-}
+function renderTabs(){ $('tabs').innerHTML=Object.entries(TABLES).map(([k,t])=>`<button data-tab="${k}" class="${k===curTab?'on':''}">${t.label}<span class="c">${S[k].length}</span></button>`).join(''); }
 function cellInput(c,v){
-  const a = `data-k="${c.k}"`;
+  const a=`data-k="${c.k}"`;
   if (c.t==='num') return `<input type="number" step="any" ${a} value="${esc(v)}">`;
   if (c.t==='date') return `<input type="date" ${a} value="${esc(v)}">`;
   if (c.t==='yn') return `<select ${a}><option value=""></option><option${v==='Y'?' selected':''}>Y</option><option${v==='N'?' selected':''}>N</option></select>`;
-  if (c.t==='sel') return `<select ${a}><option value=""></option>${c.o.map(o=>`<option${v===o?' selected':''}>${o}</option>`).join('')}</select>`;
-  if (c.t==='job') return `<input list="jobList" ${a} value="${esc(v)}" style="min-width:90px">`;
+  if (c.t==='sel') return `<select ${a}>${(c.o[0]===''?c.o:['',...c.o]).map(o=>`<option value="${esc(o)}"${v===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  if (c.t==='job') return `<input list="jobList" ${a} value="${esc(v)}" style="min-width:92px">`;
   if (c.t==='staff') return `<input list="staffList" ${a} value="${esc(v)}" style="min-width:64px">`;
   return `<input type="text" ${a} value="${esc(v)}"${c.w?` style="min-width:${c.w}px"`:''}>`;
 }
 function renderTable(){
-  const T = TABLES[curTab], rows = S[curTab];
-  $('tableHost').innerHTML = `<datalist id="jobList">${JOBS.map(j=>`<option value="${j}">`).join('')}</datalist><datalist id="staffList">${S.staff.filter(p=>p.id).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`+
-   `<div class="tblwrap"><table class="data"><thead><tr>${T.cols.map(c=>`<th>${c.h}</th>`).join('')}<th>경고</th><th></th></tr></thead><tbody>`+
-   rows.map((r,i)=>`<tr data-i="${i}">${T.cols.map(c=>c.t==='calc'?'<td class="calc" style="text-align:right;color:var(--muted)"></td>':`<td>${cellInput(c,r[c.k]??'')}</td>`).join('')}<td class="w"></td><td><button class="ghost" data-del="${i}" title="행 삭제">✕</button></td></tr>`).join('')+
-   `</tbody></table></div>`+(rows.length?'':'<div class="empty" style="margin-top:10px">행이 없습니다. 「+ 행 추가」를 누르세요.</div>');
-  $('btnAdd').textContent = `+ ${T.label} 행 추가`;
+  const T=TABLES[curTab], rows=S[curTab];
+  $('tableHost').innerHTML=`<datalist id="jobList">${JOBS.map(j=>`<option value="${j}">`).join('')}</datalist><datalist id="staffList">${S.staff.filter(p=>p.id).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`+
+    (curTab==='patientRows'?'<p class="note" style="margin-top:0">기간별 일평균 입원환자 수. 일별·월별 어느 단위로 넣어도 산정 기간에 걸친 날만 골라 평균합니다. 기간이 겹치면 아래 행이 우선입니다.</p>':'')+
+    `<div class="tblwrap"><table class="data"><thead><tr>${T.cols.map(c=>`<th>${c.h}</th>`).join('')}${curTab==='patientRows'?'':'<th>경고</th>'}<th></th></tr></thead><tbody>`+
+    rows.map((r,i)=>`<tr data-i="${i}">${T.cols.map(c=>c.t==='calc'?'<td class="calc" style="text-align:right;color:var(--muted)"></td>':`<td>${cellInput(c,r[c.k]??'')}</td>`).join('')}${curTab==='patientRows'?'':'<td class="w"></td>'}<td><button class="ghost" data-del="${i}" title="행 삭제">✕</button></td></tr>`).join('')+
+    `</tbody></table></div>`+(rows.length?'':'<div class="empty" style="margin-top:10px">행이 없습니다. 「+ 행 추가」를 누르세요.</div>');
+  $('btnAdd').textContent=`+ ${T.label} 행 추가`;
 }
 
-/* ================= 이벤트 ================= */
+/* 병원 정보 패널 */
+const PRICE_FIELDS=[['nurse','간호사 비율 가산'],['need','필요인력 별도 보상'],['dietY','식대 영양사 가산'],['dietC','식대 조리사 가산'],
+  ...[1,2,3,4].map(g=>[`doc.${g-1}`,`의사 ${g}등급 입원료`]),...[1,2,3,4,5,6].map(g=>[`nur.${g-1}`,`간호 ${g}등급 입원료`])];
+function getPrice(k){ const [a,b]=k.split('.'); return b==null?S.prices[a]:S.prices[a][+b]; }
+function setPrice(k,v){ const [a,b]=k.split('.'); if(b==null) S.prices[a]=v; else S.prices[a][+b]=v; }
+function syncSettings(){
+  const ys=new Set([2024,2025,2026,2027,2028,+S.year]);
+  $('selYear').innerHTML=[...ys].sort().map(y=>`<option value="${y}"${y==S.year?' selected':''}>${y}년</option>`).join('');
+  $('selQ').value=S.q;
+  const qs=curQS();
+  $('manualP').value=qs.manualP; $('docDecl').value=qs.docDecl; $('nurDecl').value=qs.nurDecl;
+  $('chkNotice').checked=qs.notice; $('chkEquip').checked=qs.equip;
+  $('chkNurse').checked=qs.cNurse; $('chkNeed').checked=qs.cNeed; $('chkDietY').checked=qs.cDietY; $('chkDietC').checked=qs.cDietC;
+  $('setKm').value=S.km; $('setCat').value=S.cats;
+  $('priceGrid').innerHTML=PRICE_FIELDS.map(([k,l])=>`<div class="field"><span>${l}</span><input type="number" min="0" step="1" data-price="${k}" value="${esc(getPrice(k))}"></div>`).join('');
+}
+
+/* 이벤트 */
 let tmr;
 function changed(){ dirty=true; clearTimeout(tmr); tmr=setTimeout(()=>{ renderResults(); renderTabs(); },120); }
-$('tableHost').addEventListener('input', e=>{
+$('tableHost').addEventListener('input',e=>{
   const el=e.target, tr=el.closest('tr'); if(!tr||!el.dataset.k) return;
   const row=S[curTab][+tr.dataset.i], col=TABLES[curTab].cols.find(c=>c.k===el.dataset.k);
-  row[el.dataset.k] = col.t==='num' ? (el.value===''?'':Number(el.value)) : el.value;
-  changed();
+  row[el.dataset.k]=col.t==='num'?(el.value===''?'':Number(el.value)):el.value; changed();
 });
-$('tableHost').addEventListener('change', e=>{ if (e.target.dataset.k==='id' && curTab==='staff') { /* refresh datalists later */ } });
-$('tableHost').addEventListener('click', e=>{
-  const d=e.target.closest('[data-del]'); if(!d) return;
-  S[curTab].splice(+d.dataset.del,1); dirty=true; renderAll();
-});
-$('tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; curTab=b.dataset.tab; renderAll(); });
-$('filters').addEventListener('click', e=>{ const b=e.target.closest('[data-f]'); if(!b) return; curFilter=b.dataset.f; renderResults(); });
-$('btnAdd').onclick = ()=>{
-  const blank = Object.fromEntries(TABLES[curTab].cols.filter(c=>c.t!=='calc').map(c=>[c.k,'']));
-  if (curTab==='staff') Object.assign(blank,{type:'상근',spec:'N',license:'Y'});
+$('tableHost').addEventListener('change',e=>{ if(e.target.tagName==='SELECT') changed(); });
+$('tableHost').addEventListener('click',e=>{ const d=e.target.closest('[data-del]'); if(!d) return; S[curTab].splice(+d.dataset.del,1); dirty=true; renderAll(); });
+$('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; curTab=b.dataset.tab; renderAll(); });
+$('filters').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(!b) return; curFilter=b.dataset.f; renderResults(); });
+$('btnAdd').onclick=()=>{
+  const blank=Object.fromEntries(TABLES[curTab].cols.filter(c=>c.t!=='calc').map(c=>[c.k,'']));
+  if (curTab==='staff') Object.assign(blank,{type:'상근',spec:'N',emp:'정규직',license:'Y'});
   if (curTab==='cards') Object.assign(blank,{overseas:'N',duringWork:'N'});
   S[curTab].push(blank); dirty=true; renderAll();
   const last=document.querySelector('#tableHost tbody tr:last-child input,#tableHost tbody tr:last-child select'); if(last) last.focus();
 };
-function syncSettings(){ $('setKm').value=S.km; $('setCat').value=S.cats; $('setDate').value=S.evalDate; $('patients').value=S.patients; $('gOverride').value=S.override; }
-$('setKm').oninput = e=>{ S.km = num(e.target.value); if(!isFinite(S.km)) S.km=30; changed(); };
-$('setCat').oninput = e=>{ S.cats = e.target.value; changed(); };
-$('setDate').oninput = e=>{ S.evalDate = e.target.value; changed(); };
-$('patients').oninput = e=>{ S.patients = num(e.target.value)||0; changed(); };
-$('gOverride').onchange = e=>{ S.override = e.target.value; changed(); };
+$('selYear').onchange=e=>{ S.year=+e.target.value; syncSettings(); changed(); };
+$('selQ').onchange=e=>{ S.q=+e.target.value; syncSettings(); changed(); };
+const qBind=(id,key,prop='value')=>$(id).addEventListener(prop==='checked'?'change':'input',e=>{ curQS()[key]=e.target[prop]; changed(); });
+qBind('manualP','manualP'); qBind('chkNotice','notice','checked'); qBind('chkEquip','equip','checked');
+qBind('chkNurse','cNurse','checked'); qBind('chkNeed','cNeed','checked'); qBind('chkDietY','cDietY','checked'); qBind('chkDietC','cDietC','checked');
+$('docDecl').onchange=e=>{ curQS().docDecl=e.target.value; changed(); };
+$('nurDecl').onchange=e=>{ curQS().nurDecl=e.target.value; changed(); };
+$('setKm').oninput=e=>{ S.km=num(e.target.value); if(!isFinite(S.km)) S.km=30; changed(); };
+$('setCat').oninput=e=>{ S.cats=e.target.value; changed(); };
+$('priceGrid').addEventListener('input',e=>{ const k=e.target.dataset.price; if(!k) return; setPrice(k,e.target.value===''?'':Number(e.target.value)); changed(); });
 function setStatus(t,err){ const s=$('status'); s.textContent=t; s.className='status'+(err?' err':''); }
-$('btnSample').onclick = ()=>{ if (dirty && !confirm('입력한 내용을 지우고 가상 예시 데이터로 바꿀까요?')) return; sample(); dirty=false; syncSettings(); renderAll(); setStatus('가상 예시 데이터가 들어 있습니다. 실제 인물이 아닙니다.'); };
-$('btnBlank').onclick = ()=>{ if ((dirty||S.staff.length) && !confirm('모든 입력 내용을 지울까요?')) return; S.staff=[];S.absences=[];S.cards=[];S.patients=0;S.override=''; S.evalDate=new Date().toISOString().slice(0,10); dirty=false; syncSettings(); curTab='staff'; renderAll(); setStatus('빈 양식입니다. 직원명부부터 입력하세요.'); };
-$('btnPrint').onclick = ()=>window.print();
-window.addEventListener('beforeunload', e=>{ if (dirty){ e.preventDefault(); e.returnValue=''; } });
+$('btnSample').onclick=()=>{ if(dirty&&!confirm('입력한 내용을 지우고 가상 예시 데이터로 바꿀까요?')) return; sample(); dirty=false; curTab='staff'; syncSettings(); renderAll(); setStatus('가상 예시 데이터입니다 (실제 인물 아님). 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.'); };
+$('btnBlank').onclick=()=>{ if((dirty||S.staff.length)&&!confirm('모든 입력 내용을 지울까요?')) return; emptyState(); dirty=false; curTab='staff'; syncSettings(); renderAll(); setStatus('빈 양식입니다. 직원명부부터 입력하세요.'); };
+$('btnPrint').onclick=()=>{ document.querySelectorAll('details').forEach(d=>d.open=true); setTimeout(()=>window.print(),50); };
+window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
-/* ================= XLSX 읽기 (브라우저 내장 기능만 사용, 외부 라이브러리 없음) ================= */
+/* ===================== XLSX 읽기 (외부 라이브러리 없음) ===================== */
 async function unzip(buf){
-  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  const dv=new DataView(buf), u8=new Uint8Array(buf);
   let eocd=-1; for (let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--) if (dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
   if (eocd<0) throw new Error('엑셀(xlsx) 파일이 아닙니다.');
   const n=dv.getUint16(eocd+10,true); let p=dv.getUint32(eocd+16,true);
   const files={}, td=new TextDecoder();
   for (let k=0;k<n;k++){
     const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
-    const name=td.decode(u8.subarray(p+46,p+46+nl));
-    files[name]={method,csize,off}; p+=46+nl+el+cl;
+    files[td.decode(u8.subarray(p+46,p+46+nl))]={method,csize,off}; p+=46+nl+el+cl;
   }
   return async name=>{
     const f=files[name]; if(!f) return null;
-    const lnl=dv.getUint16(f.off+26,true), lel=dv.getUint16(f.off+28,true), start=f.off+30+lnl+lel;
-    const data=u8.subarray(start,start+f.csize);
+    const start=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true), data=u8.subarray(start,start+f.csize);
     if (f.method===0) return td.decode(data);
     if (f.method!==8) throw new Error('지원하지 않는 압축 방식');
     if (typeof DecompressionStream==='undefined') throw new Error('이 브라우저는 엑셀 읽기를 지원하지 않습니다. 최신 Chrome·Edge·Safari를 쓰세요.');
-    const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return await new Response(ds).text();
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
   };
 }
-const xml = s => new DOMParser().parseFromString(s,'application/xml');
-const byTag = (n,t) => Array.from(n.getElementsByTagNameNS('*',t));
+const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+const byTag=(n,t)=>Array.from(n.getElementsByTagNameNS('*',t));
 function colIdx(ref){ const m=ref.match(/^[A-Z]+/)[0]; let n=0; for(const ch of m) n=n*26+ch.charCodeAt(0)-64; return n-1; }
 async function readXlsx(buf){
-  const get = await unzip(buf);
-  const wb = xml(await get('xl/workbook.xml'));
-  const rels = xml(await get('xl/_rels/workbook.xml.rels'));
-  const relMap = {}; byTag(rels,'Relationship').forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));
-  const ssTxt = await get('xl/sharedStrings.xml');
-  const ss = ssTxt ? byTag(xml(ssTxt),'si').map(si=>byTag(si,'t').map(t=>t.textContent).join('')) : [];
-  const sheets = {};
+  const get=await unzip(buf);
+  const wb=xml(await get('xl/workbook.xml')), rels=xml(await get('xl/_rels/workbook.xml.rels'));
+  const relMap={}; byTag(rels,'Relationship').forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const ssTxt=await get('xl/sharedStrings.xml');
+  const ss=ssTxt?byTag(xml(ssTxt),'si').map(si=>byTag(si,'t').map(t=>t.textContent).join('')):[];
+  const sheets={};
   for (const sh of byTag(wb,'sheet')){
-    const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id') || sh.getAttribute('r:id');
-    let tgt = relMap[rid]||''; tgt = tgt.startsWith('/') ? tgt.slice(1) : 'xl/'+tgt.replace(/^\.\//,'');
-    const txt = await get(tgt); if (!txt) continue;
-    const rows = [];
+    const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
+    let tgt=relMap[rid]||''; tgt=tgt.startsWith('/')?tgt.slice(1):'xl/'+tgt.replace(/^\.\//,'');
+    const txt=await get(tgt); if(!txt) continue;
+    const rows=[];
     byTag(xml(txt),'row').forEach(r=>{
-      const ri = Number(r.getAttribute('r'))-1, arr=[];
+      const ri=Number(r.getAttribute('r'))-1, arr=[];
       byTag(r,'c').forEach(c=>{
-        const t=c.getAttribute('t'), v=byTag(c,'v')[0];
-        let val = v ? v.textContent : '';
-        if (t==='s') val = ss[Number(val)] ?? '';
-        else if (t==='inlineStr') val = byTag(c,'t').map(x=>x.textContent).join('');
-        else if (t==='b') val = val==='1'?'TRUE':'FALSE';
-        else if ((t==null||t==='n') && val!=='') val = Number(val);
-        arr[colIdx(c.getAttribute('r'))] = val;
+        const t=c.getAttribute('t'), v=byTag(c,'v')[0]; let val=v?v.textContent:'';
+        if (t==='s') val=ss[Number(val)]??''; else if (t==='inlineStr') val=byTag(c,'t').map(x=>x.textContent).join(''); else if (t==='b') val=val==='1'?'TRUE':'FALSE'; else if ((t==null||t==='n')&&val!=='') val=Number(val);
+        arr[colIdx(c.getAttribute('r'))]=val;
       });
       rows[ri]=arr;
     });
-    sheets[sh.getAttribute('name')] = rows;
+    sheets[sh.getAttribute('name')]=rows;
   }
   return sheets;
 }
-const norm = s => String(s==null?'':s).replace(/\(.*?\)|[\s·/]/g,'');
-function mapRows(rows, spec){
+const norm=s=>String(s==null?'':s).replace(/\(.*?\)|[\s·/]/g,'');
+function mapRows(rows,spec){
   if (!rows) return [];
-  const hdr = (rows[0]||[]).map(norm), idx = {};
-  spec.forEach(([k,name],pos)=>{ const j = hdr.findIndex(h=>h && h.startsWith(norm(name))); idx[k] = j>=0 ? j : pos; });
+  const hdr=(rows[0]||[]).map(norm), idx={};
+  const found=spec.map(([k,name])=>hdr.findIndex(h=>h&&h.startsWith(norm(name))));
+  const any=found.some(j=>j>=0);
+  spec.forEach(([k],pos)=>idx[k]= found[pos]>=0 ? found[pos] : (any ? -1 : pos));   // 머리글이 하나라도 맞으면 없는 열은 비움
   const out=[];
-  for (let i=1;i<rows.length;i++){ const r=rows[i]; if(!r) continue; const o={}; spec.forEach(([k])=>o[k]=r[idx[k]]??''); out.push(o); }
+  for (let i=1;i<rows.length;i++){ const r=rows[i]; if(!r) continue; const o={}; spec.forEach(([k])=>o[k]=idx[k]>=0?(r[idx[k]]??''):''); out.push(o); }
   return out;
 }
-function findSheet(sheets, key){ const n=Object.keys(sheets).find(s=>s.includes(key)); return n?sheets[n]:null; }
+const findSheet=(sheets,key)=>{ const n=Object.keys(sheets).find(s=>s.includes(key)); return n?sheets[n]:null; };
+const optNum=v=>isFinite(num(v))?num(v):'';
 function importSheets(sheets){
-  const st = findSheet(sheets,'직원명부'), ab=findSheet(sheets,'부재'), cd=findSheet(sheets,'법인카드');
-  if (!st && !ab && !cd) throw new Error('「1_직원명부」「2_부재기록」「3_법인카드」 시트를 찾지 못했습니다. 시제품과 같은 시트 이름인지 확인하세요.');
-  const s = String;
-  S.staff = mapRows(st,[['id','직원ID'],['name','이름'],['job','직종'],['spec','전문의'],['type','신고형태'],['hours','실제주당근무시간'],['days','실제주당근무일수'],['declPlace','신고배치'],['realPlace','실제배치'],['hire','입사일'],['quit','퇴사일'],['declEnd','신고상근무종료일'],['license','면허']])
-    .filter(r=>s(r.id).trim()).map(r=>({id:s(r.id).trim(),name:s(r.name).trim(),job:s(r.job).trim(),spec:yn(r.spec),type:s(r.type).trim().replace(/^시간제$/,'비상근'),hours:isFinite(num(r.hours))?num(r.hours):'',days:isFinite(num(r.days))?num(r.days):'',declPlace:s(r.declPlace).trim(),realPlace:s(r.realPlace).trim(),hire:toDate(r.hire),quit:toDate(r.quit),declEnd:toDate(r.declEnd),license:yn(r.license)}));
-  S.absences = mapRows(ab,[['id','직원ID'],['start','시작일'],['end','종료일'],['_d','연속일수'],['reason','사유']])
+  const st=findSheet(sheets,'직원명부'), ab=findSheet(sheets,'부재'), cd=findSheet(sheets,'법인카드');
+  if (!st&&!ab&&!cd) throw new Error('「1_직원명부」「2_부재기록」「3_법인카드」 시트를 찾지 못했습니다. 시제품과 같은 시트 이름인지 확인하세요.');
+  const s=String, prev={year:S.year,q:S.q};
+  emptyState(); S.year=prev.year; S.q=prev.q;
+  S.staff=mapRows(st,[['id','직원ID'],['name','이름'],['job','직종'],['spec','전문의'],['type','신고형태'],['emp','고용형태'],['contract','계약'],['role','직책'],['hours','실제주당근무시간'],['days','실제주당근무일수'],['declPlace','신고배치'],['realPlace','실제배치'],['hire','입사일'],['quit','퇴사일'],['declEnd','신고상근무종료일'],['license','면허']])
+    .filter(r=>s(r.id).trim()).map(r=>({id:s(r.id).trim(),name:s(r.name).trim(),job:s(r.job).trim(),spec:yn(r.spec),type:s(r.type).trim().replace(/^시간제$|^격일제$/,'비상근'),emp:s(r.emp).trim().replace(/^(기간제|계약직)$/,'기간제·계약직')||'정규직',contract:optNum(r.contract),role:s(r.role).trim(),hours:optNum(r.hours),days:optNum(r.days),declPlace:s(r.declPlace).trim(),realPlace:s(r.realPlace).trim(),hire:toDate(r.hire),quit:toDate(r.quit),declEnd:toDate(r.declEnd),license:yn(r.license)}));
+  S.absences=mapRows(ab,[['id','직원ID'],['start','시작일'],['end','종료일'],['_d','연속일수'],['reason','사유']])
     .filter(r=>s(r.id).trim()).map(r=>({id:s(r.id).trim(),start:toDate(r.start),end:toDate(r.end),reason:s(r.reason).trim()}));
-  S.cards = mapRows(cd,[['date','승인일'],['id','직원ID'],['merchant','가맹점'],['category','업종'],['km','병원과거리'],['overseas','해외'],['duringWork','근무시간중'],['amount','금액']])
-    .filter(r=>s(r.id).trim()||toDate(r.date)).map(r=>({date:toDate(r.date),id:s(r.id).trim(),merchant:s(r.merchant).trim(),category:s(r.category).trim(),km:isFinite(num(r.km))?num(r.km):'',overseas:yn(r.overseas)||'N',duringWork:yn(r.duringWork)||'N',amount:isFinite(num(r.amount))?num(r.amount):''}));
-  const g = findSheet(sheets,'의사등급');
-  if (g) g.forEach(r=>{ if(!r) return; const a=norm(r[0]); if (a.includes('입원환자')) S.patients=num(r[1])||0; if (a.includes('청구적용등급')) S.override=String(num(r[1])||''); });
-  const info = findSheet(sheets,'안내');
-  if (info) info.forEach(r=>{ if(!r) return; const a=norm(r[0]); if(a.startsWith('원거리')&&isFinite(num(r[1]))) S.km=num(r[1]); if(a.startsWith('위험업종')&&r[1]) S.cats=String(r[1]); if(a.startsWith('평가기준일')&&toDate(r[1])) S.evalDate=toDate(r[1]); });
-  if (!S.evalDate) S.evalDate = new Date().toISOString().slice(0,10);
+  S.cards=mapRows(cd,[['date','승인일'],['id','직원ID'],['merchant','가맹점'],['category','업종'],['km','병원과거리'],['overseas','해외'],['duringWork','근무시간중'],['amount','금액']])
+    .filter(r=>s(r.id).trim()||toDate(r.date)).map(r=>({date:toDate(r.date),id:s(r.id).trim(),merchant:s(r.merchant).trim(),category:s(r.category).trim(),km:optNum(r.km),overseas:yn(r.overseas)||'N',duringWork:yn(r.duringWork)||'N',amount:optNum(r.amount)}));
+  const pt=findSheet(sheets,'입원환자');
+  S.patientRows=mapRows(pt,[['start','시작일'],['end','종료일'],['count','일평균입원환자수'],['memo','메모']]).filter(r=>toDate(r.start)).map(r=>({start:toDate(r.start),end:toDate(r.end),count:optNum(r.count),memo:s(r.memo)}));
+  const info=findSheet(sheets,'안내');
+  if (info) info.forEach(r=>{ if(!r) return; const a=norm(r[0]);
+    if(a.startsWith('원거리')&&isFinite(num(r[1]))) S.km=num(r[1]);
+    if(a.startsWith('위험업종')&&r[1]) S.cats=String(r[1]);
+    if(a.startsWith('적용분기')){ const m=String(r[1]).match(/(\d{4})\D*([1-4])/); if(m){S.year=+m[1];S.q=+m[2];} }
+    const pf=PRICE_FIELDS.find(([k,l])=>norm('단가'+l)===a); if(pf&&isFinite(num(r[1]))) setPrice(pf[0],num(r[1]));
+  });
+  const qsh=findSheet(sheets,'분기신고');
+  if (qsh) mapRows(qsh,[['key','적용분기'],['docDecl','의사신고등급'],['nurDecl','간호신고등급'],['notice','간호분기통보서'],['equip','장비사용가능'],['cNurse','간호사비율가산'],['cNeed','필요인력'],['cDietY','영양사가산'],['cDietC','조리사가산'],['manualP','입원환자수']]).forEach(r=>{
+    const m=String(r.key).match(/(\d{4})\D*([1-4])/); if(!m) return;
+    const g=v=>{ const n=num(String(v).replace(/등급/,'')); return isFinite(n)?String(n):''; };
+    S.quarters[`${m[1]}Q${m[2]}`]={docDecl:g(r.docDecl),nurDecl:g(r.nurDecl),notice:yn(r.notice)!=='N',equip:yn(r.equip)!=='N',cNurse:yn(r.cNurse)==='Y',cNeed:yn(r.cNeed)==='Y',cDietY:yn(r.cDietY)==='Y',cDietC:yn(r.cDietC)==='Y',manualP:optNum(r.manualP)};
+  });
+  // 시제품 v1: 의사등급계산 시트의 입원환자 수 → 현재 분기 직접 입력값
+  const g=findSheet(sheets,'의사등급');
+  if (g && !S.patientRows.length) g.forEach(r=>{ if(r&&norm(r[0]).includes('입원환자')&&isFinite(num(r[1]))) curQS().manualP=num(r[1]); });
 }
-$('file').onchange = async e=>{
-  const f = e.target.files[0]; e.target.value=''; if(!f) return;
-  if (dirty && !confirm('지금 입력한 내용을 파일 내용으로 바꿀까요?')) return;
+$('file').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if (dirty&&!confirm('지금 입력한 내용을 파일 내용으로 바꿀까요?')) return;
   try{
-    const sheets = await readXlsx(await f.arrayBuffer());
-    S.override=''; S.evalDate=''; importSheets(sheets); dirty=false; syncSettings(); curTab='staff'; renderAll();
-    setStatus(`「${f.name}」 불러옴 — 직원 ${S.staff.length}명 · 부재 ${S.absences.length}건 · 카드 ${S.cards.length}건 (브라우저 안에서만 읽음)`);
-  }catch(err){ console.error(err); setStatus('불러오기 실패: '+err.message, true); }
+    importSheets(await readXlsx(await f.arrayBuffer())); dirty=false; curTab='staff'; syncSettings(); renderAll();
+    setStatus(`「${f.name}」 불러옴 — 직원 ${S.staff.length}명 · 부재 ${S.absences.length}건 · 카드 ${S.cards.length}건 · 환자 기록 ${S.patientRows.length}건 (이 브라우저 안에서만 읽음)`);
+  }catch(err){ console.error(err); setStatus('불러오기 실패: '+err.message,true); }
 };
 
-/* ================= XLSX 쓰기 (같은 양식으로 저장 → 다시 불러오기 가능) ================= */
-const CRC = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;} return t; })();
-const crc32 = u=>{ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+/* ===================== XLSX 쓰기 ===================== */
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;} return t; })();
+const crc32=u=>{ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
 function zip(entries){
   const te=new TextEncoder(), parts=[], cen=[]; let off=0;
   for (const [name,str] of entries){
@@ -615,38 +936,43 @@ function zip(entries){
   end.setUint32(0,0x06054b50,true); end.setUint16(8,entries.length,true); end.setUint16(10,entries.length,true); end.setUint32(12,csz,true); end.setUint32(16,off,true);
   return new Blob([...parts,...cen,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-const xe = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
 function sheetXml(rows){
-  const L = i=>{ let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26);} return s; };
+  const L=i=>{ let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26);} return s; };
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`+
-    rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{ if(v===''||v==null) return ''; const ref=L(ci)+(ri+1); return typeof v==='number'&&isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${ri===0?' s="1"':''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('')+`</row>`).join('')+
-    `</sheetData></worksheet>`;
+    rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{ if(v===''||v==null||(typeof v==='number'&&!isFinite(v))) return ''; const ref=L(ci)+(ri+1); return typeof v==='number'?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${ri===0?' s="1"':''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('')+`</row>`).join('')+`</sheetData></worksheet>`;
 }
-$('btnExport').onclick = ()=>{
-  const {F} = judge(), G = doctorGrade(absenceBlocks());
-  const sh = [
-    ['안내',[['세이프클레임 요양병원 자동판정 — 브라우저 도구에서 저장한 파일'],[''],['원거리 기준(km)',S.km],['위험 업종(| 로 구분)',S.cats],['평가 기준일',S.evalDate],[''],['주의','이 파일에는 직원 개인정보가 들어 있을 수 있습니다. 병원 내부에서만 보관하세요.']]],
-    ['1_직원명부',[['직원ID','이름','직종','전문의(Y/N)','신고형태(상근/비상근)','실제 주당 근무시간','실제 주당 근무일수','신고 배치','실제 배치','입사일','퇴사일','신고상 근무 종료일','면허 확인(Y/N)'], ...S.staff.map(p=>STAFF_COLS.map(c=>p[c.k]))]],
-    ['2_부재기록',[['직원ID','시작일','종료일','연속 일수','사유'], ...S.absences.map(a=>{const s=dval(a.start),e=dval(a.end);return [a.id,a.start,a.end,isFinite(s)&&isFinite(e)?Math.round((e-s)/DAY)+1:'',a.reason];})]],
-    ['3_법인카드',[['승인일','직원ID','가맹점','업종','병원과 거리(km)','해외(Y/N)','근무시간 중(Y/N)','금액'], ...S.cards.map(c=>CARD_COLS.map(k=>c[k.k]))]],
-    ['의사등급계산',[['항목','값'],['직전 분기 평균 입원환자 수',S.patients],['신고상 의사 수',G.dn],['실제 인정 의사 수',G.rn],['신고상 전문의 수',G.ds],['실제 인정 전문의 수',G.rs],['신고상 등급',G.decl.g+'등급'],['실제 등급',G.real.g+'등급'],['청구 적용 등급(직접 지정)',S.override?Number(S.override):'']]],
-    ['판정결과',[['구분','직원ID','이름','항목','내용','체크리스트','근거 쪽수'], ...F.map(f=>{const p=S.staff.find(x=>x.id===f.id);return [f.sev==='r'?'위험':'주의',f.id,p?p.name:'',f.title,f.det,f.refs.filter(r=>typeof r==='string').join(', '),f.refs.filter(r=>typeof r!=='string').map(r=>r.pg).join(', ')];})]],
+function buildWorkbook(){
+  const r=compute(S), Q=r.Q, YN=b=>b?'Y':'N';
+  const sh=[
+    ['안내',[['세이프클레임 요양병원 자동판정 v2 — 브라우저 도구에서 저장한 파일'],[''],['적용 분기',`${S.year}Q${S.q}`],['원거리 기준(km)',S.km],['위험 업종(| 로 구분)',S.cats],...PRICE_FIELDS.map(([k,l])=>['단가 '+l,getPrice(k)]),[''],['주의','이 파일에는 직원 개인정보가 들어 있을 수 있습니다. 병원 내부에서만 보관하세요. 금액은 모두 추정입니다.']]],
+    ['판정결과',[['구분','직원ID','이름','항목','내용','추정 금액(원)','체크리스트','근거 쪽수'],...r.F.map(f=>{const p=r.byId[f.id];return [KIND[f.kind],f.id||'병원 전체',p?p.name:'',f.title,f.det,f.amt==null?'':f.amt,f.refs.filter(x=>x.t).map(x=>x.t).join(', '),f.refs.filter(x=>x.pg).map(x=>x.pg).join(', ')];})]],
+    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['비고','간호 등급 숫자는 심평원 2020년 자료 기준, 최신 고시로 확인 필요']]],
+    ['인원산정',[['구분','직원ID','이름','직종','신고 인정','실제 인정','사유'],...r.rows.map(x=>[x.cat,x.id,x.name,x.job,isFinite(x.decl)?Math.round(x.decl*1000)/1000:'',Math.round(x.real*1000)/1000,x.note])]],
+    ['1_직원명부',[STAFF_COLS.map(c=>({spec:'전문의(Y/N)',type:'신고형태(상근/비상근)',hours:'실제 주당 근무시간',days:'실제 주당 근무일수',license:'면허 확인(Y/N)',contract:'계약기간(개월)'}[c.k]||c.h)),...S.staff.map(p=>STAFF_COLS.map(c=>p[c.k]))]],
+    ['2_부재기록',[['직원ID','시작일','종료일','연속 일수','사유'],...S.absences.map(a=>{const s=dval(a.start),e=dval(a.end);return [a.id,a.start,a.end,isFinite(s)&&isFinite(e)?Math.round((e-s)/DAY)+1:'',a.reason];})]],
+    ['3_법인카드',[['승인일','직원ID','가맹점','업종','병원과 거리(km)','해외(Y/N)','근무시간 중(Y/N)','금액'],...S.cards.map(c=>CARD_COLS.map(k=>c[k.k]))]],
+    ['4_입원환자수',[['시작일','종료일','일평균 입원환자 수','메모'],...S.patientRows.map(p=>[p.start,p.end,p.count,p.memo])]],
+    ['5_분기신고',[['적용 분기','의사 신고 등급','간호 신고 등급','간호 분기 통보서 제출(Y/N)','장비 사용 가능(Y/N)','간호사 비율 가산 청구(Y/N)','필요인력 보상 청구(Y/N)','영양사 가산 청구(Y/N)','조리사 가산 청구(Y/N)','입원환자 수 직접 입력'],...Object.entries(S.quarters).map(([k,q])=>[k,q.docDecl,q.nurDecl,YN(q.notice),YN(q.equip),YN(q.cNurse),YN(q.cNeed),YN(q.cDietY),YN(q.cDietC),q.manualP])]],
   ];
-  const files = [
+  return zip([
     ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sh.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sh.map((s,i)=>`<sheet name="${xe(s[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sh.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sh.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`],
-    ...sh.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`, sheetXml(s[1])]),
-  ];
-  const url = URL.createObjectURL(zip(files)), a = document.createElement('a');
-  a.href=url; a.download=`세이프클레임_자동판정_${new Date().toISOString().slice(0,10)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000); dirty=false; setStatus('엑셀 파일로 저장했습니다 (이 컴퓨터에만 저장됨).');
+    ...sh.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(s[1])]),
+  ]);
+}
+$('btnExport').onclick=()=>{
+  const url=URL.createObjectURL(buildWorkbook()), a=document.createElement('a');
+  a.href=url; a.download=`세이프클레임_판정결과_${S.year}Q${S.q}_${new Date().toISOString().slice(0,10)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000); dirty=false; setStatus('결과를 엑셀로 내려받았습니다 (이 컴퓨터에만 저장). 이 파일을 다시 불러오면 입력값이 그대로 복원됩니다.');
 };
 
-/* ================= 시작 ================= */
+/* ===================== 시작 ===================== */
 sample(); syncSettings(); renderAll();
+setStatus('가상 예시 데이터입니다 (실제 인물 아님). 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.');
 </script>
 </body>
 </html>

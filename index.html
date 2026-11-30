@@ -211,6 +211,8 @@ footer.refs li{margin:2px 0}
       <div class="period" id="periodInfo"></div>
       <div class="field"><span>입원환자 수 (산정 기간 평균)</span><strong id="patAuto"></strong></div>
       <div class="field"><span>직접 입력 <small class="small">(입원환자 수 표에 기록이 없을 때)</small></span><input type="number" id="manualP" min="0" step="0.01"></div>
+      <div class="field"><span>입원료 기준 금액 (1일) <small class="small">270.04점 × 84.2원</small></span><span><input type="number" id="basePrice" min="0" step="1" style="width:110px"> 원</span></div>
+      <p class="note" style="margin-top:4px">정액수가(환자군별) 환자는 실제 금액이 다를 수 있음, 입원료 소정점수 기준 추정</p>
     </div>
     <div>
       <div class="field"><span>의사 신고 등급</span><select id="docDecl"><option value="">신고 인력으로 계산</option><option value="1">1등급</option><option value="2">2등급</option><option value="3">3등급</option><option value="4">4등급</option></select></div>
@@ -276,7 +278,7 @@ footer.refs li{margin:2px 0}
     <li>D장 영양사·조리사 식대 가산 — 심사지침 977쪽 (주 40시간 1명, 32~40시간 0.8명, 조리사 면허, 위탁업체 제외)</li>
     <li>E장 필요인력 별도 보상제 — 심사지침 1390쪽 (약사 + 5개 직종 중 4개 이상 상근, 1일 1,710원)</li>
     <li>K장 법인카드 대조 — 규칙 1 원거리 · 2 위험 업종 · 3 해외 · 4 부재 의심 · 5 연속 부재 추정 · 6 퇴사 후 사용</li>
-    <li>입원료 차등 등급 청구 기재 — 청구방법 작성요령 637~639쪽</li>
+    <li>입원료 등급별 가감률 — 건강보험요양급여비용 2026년 1월판 913~914쪽, 917쪽 (기준 금액 270.04점 × 84.2원 = 22,737원, 의사 1·2등급 가산 요건, 간호사 18:1 초과 15% 감산)</li>
   </ul>
   <p class="note">병원 내부의 1차 자가점검용입니다. 경고는 '서류로 소명이 필요한 지점'이며 위법 확정이 아닙니다. 금액은 모두 추정입니다. 최종 판단은 고시·심사지침 원문으로 확인하세요. 법인카드만 점검 대상이며 직원 개인카드는 본인 동의 없이 점검할 수 없습니다.</p>
 </footer>
@@ -322,13 +324,12 @@ function quarterInfo(y,q){
   return {key:`${y}Q${q}`, label:`${y}년 ${q}분기`, ps, pe, pdays:Math.round((pe-ps)/DAY)+1, qs, qe, qdays:Math.round((qe-qs)/DAY)+1};
 }
 const defaultQS = () => ({docDecl:'', nurDecl:'', notice:true, equip:true, cNurse:false, cNeed:false, cDietY:false, cDietC:false, manualP:''});
-const defaultPrices = () => ({nurse:2000, need:1710, dietY:'', dietC:'', doc:['','','',''], nur:['','','','','',''], docMode:'won', docBase:'', nurMode:'won', nurBase:''});
-/* 등급별 1일 금액: 'won' = 직접 입력한 금액, 'pct' = 기준 입원료 × (1 + 가산·감산 비율/100) */
-function gradeValue(pr, t, g){
-  const v=num(pr[t][g-1]);
-  if (pr[t+'Mode']==='pct'){ const b=num(pr[t+'Base']); return isFinite(b)&&isFinite(v) ? b*(1+v/100) : NaN; }
-  return v;
-}
+/* 입원료 기준 금액: 요양병원 입원료 270.04점 × 점당 84.2원 = 22,737원 (건강보험요양급여비용 2026년 1월판)
+   등급별 가감률(%): 의사 913~914쪽, 간호 913~914쪽, 간호사 18:1 초과 15% 추가 감산 */
+const PT_SCORE = 270.04, PT_UNIT = 84.2;
+const defaultPrices = () => ({nurse:2000, need:1710, dietY:'', dietC:'', base:Math.round(PT_SCORE*PT_UNIT), doc:[13,5,0,-50], nur:[60,50,35,20,0,-50], rnPenalty:15});
+const SRC_FEE = {pg:'요양급여비용 2026년 1월판 913~914·917쪽'};
+const pct = v => isFinite(v) ? (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),1)+'%' : '–';
 
 function gradeDoc(P,n,s){ if(!(n>0)) return 4; const r=P/n; return r<=35 ? (s/n>=0.5?1:2) : (r<=40?3:4); }
 function gradeNur(P,n){ if(!(n>0)) return 6; const r=P/n; return r<4.5?1: r<5?2: r<5.5?3: r<6?4: r<6.5?5: 6; }
@@ -521,30 +522,49 @@ function compute(S){
   const note=(fr,why)=>[why, fr.ex?`부재 ${fr.ex}일 제외`:'', fr.n<Q.pdays-fr.ex?`재직 ${fr.n+fr.ex}/${Q.pdays}일`:''].filter(Boolean).join(' · ');
 
   // 의사
-  let dD=0,dS=0,rD=0,rS=0;
+  let dD=0,dS=0,rD=0,rS=0,dF=0,rF=0;
   staff.filter(p=>p.job==='의사').forEach(p=>{
     const fd=frac(p,true), fr=frac(p,false), w=docWeight(p), sp=yn(p.spec)==='Y';
     const dv=docDeclW(p)*fd.f, rv=w.w*fr.f;
     dD+=dv; rD+=rv; if(sp){ dS+=dv; rS+=rv; }
+    if (p.type!=='비상근') dF+=fd.f;      // 신고상 상근
+    if (w.w===1) rF+=fr.f;                // 실제 상근(1명 인정)
     rows.push({id:p.id,name:p.name,job:p.job+(sp?' (전문의)':''),cat:'의사',decl:dv,real:rv,note:note(fr,w.why)});
   });
-  const doc={declN:round2(dD),declS:round2(dS),realN:round2(rD),realS:round2(rS)};
-  doc.calcDecl=gradeDoc(P,doc.declN,doc.declS); doc.real=gradeDoc(P,doc.realN,doc.realS);
+  const doc={declN:round2(dD),declS:round2(dS),realN:round2(rD),realS:round2(rS),declFull:round2(dF),realFull:round2(rF)};
+  // 1·2등급 가산은 상근 의사 1명 포함 의사 수 2명 이상(소수점 반올림)인 병원만. 아니면 3등급
+  const bonusOK=(n,full)=>Math.round(n)>=2 && Math.round(full)>=1;
+  const capDoc=(g,n,full)=> g<=2 && !bonusOK(n,full) ? {g:3,capped:g} : {g,capped:0};
+  const cd=capDoc(gradeDoc(P,doc.declN,doc.declS),doc.declN,doc.declFull), cr=capDoc(gradeDoc(P,doc.realN,doc.realS),doc.realN,doc.realFull);
+  doc.calcDecl=cd.g; doc.declCapped=cd.capped; doc.real=cr.g; doc.realCapped=cr.capped;
   doc.decl=qs.docDecl?+qs.docDecl:doc.calcDecl; doc.declSrc=qs.docDecl?'분기 신고값':'신고 인력으로 계산';
+  if (doc.realCapped) F.push({id:'',src:'hosp',row:-1,kind:'warn',rule:'docCap',title:`의사 ${doc.realCapped}등급 기준은 맞지만 가산 요건 미충족 → 3등급 처리`,det:`1·2등급 가산은 상근 의사 1명 포함 의사 수 2명 이상(소수점 반올림)일 때만. 실제 의사 ${fmt(doc.realN)}명(반올림 ${Math.round(doc.realN)}명), 상근 ${fmt(doc.realFull)}명`,refs:[{t:REF.B.sec},SRC_FEE]});
 
   // 간호
-  let nD=0,nR=0,nRN=0;
+  let nD=0,nR=0,nRN=0,nDRN=0;
   staff.filter(p=>/간호/.test(p.job)).forEach(p=>{
     const fd=frac(p,true), fr=frac(p,false), w=nurseWeight(p);
     const dv=nurseDeclW(p)*fd.f, rv=w.w*fr.f;
-    nD+=dv; nR+=rv; if (p.job==='간호사') nRN+=rv;
+    nD+=dv; nR+=rv; if (p.job==='간호사'){ nRN+=rv; nDRN+=dv; }
     rows.push({id:p.id,name:p.name,job:p.job,cat:'간호',decl:dv,real:rv,note:note(fr,w.why)});
   });
-  const nur={declN:round2(nD),realN:round2(nR),realRN:round2(nRN)};
+  const nur={declN:round2(nD),realN:round2(nR),realRN:round2(nRN),declRN:round2(nDRN)};
   nur.calcDecl=gradeNur(P,nur.declN); nur.real=gradeNur(P,nur.realN);
   nur.decl=!qs.notice?6:(qs.nurDecl?+qs.nurDecl:nur.calcDecl);
   nur.declSrc=!qs.notice?'통보서 미제출 → 6등급':(qs.nurDecl?'분기 신고값':'신고 인력으로 계산');
   nur.share=nur.realN>0?nur.realRN/nur.realN:0;
+  // 환자 수 대 간호사 수(간호조무사 제외) 18:1 초과 → 1~5등급이라도 15% 추가 감산
+  nur.rnRatioReal = nur.realRN>0 ? P/nur.realRN : Infinity;
+  nur.rnRatioDecl = nur.declRN>0 ? P/nur.declRN : Infinity;
+  nur.penReal = nur.real<=5 && P>0 && nur.rnRatioReal>18;
+  nur.penDecl = nur.decl<=5 && P>0 && nur.rnRatioDecl>18;
+  if (nur.penReal) F.push({id:'',src:'hosp',row:-1,kind:'warn',rule:'rnRatio',title:`환자 대 간호사 ${isFinite(nur.rnRatioReal)?fmt(nur.rnRatioReal)+':1':'(간호사 0명)'} — 18:1 초과로 입원료 ${fmt(num(pr.rnPenalty),0)}% 추가 감산`,det:`간호조무사를 뺀 실제 간호사 ${fmt(nur.realRN)}명, 환자 ${fmt(P)}명. ${nur.real}등급이라도 감산이 더해집니다`,refs:[{t:REF.C.sec},SRC_FEE]});
+
+  // 입원료 가감률 (%)
+  const rate=(t,g)=>num(pr[t][g-1]);
+  doc.declRate=rate('doc',doc.decl); doc.realRate=rate('doc',doc.real);
+  nur.declRate=rate('nur',nur.decl)-(nur.penDecl?num(pr.rnPenalty):0);
+  nur.realRate=rate('nur',nur.real)-(nur.penReal?num(pr.rnPenalty):0);
 
   // 영양사·조리사
   let dy=0, dc=0;
@@ -570,14 +590,22 @@ function compute(S){
 
   // ===== 병원 단위 판정: 환수 위험 / 청구 누락 =====
   const est=(unit)=>{ const u=num(unit); return isFinite(u)&&u>0 ? Math.round(u*P*Q.qdays) : null; };
-  const gradeAmt=(t,a,b)=>{ const x=gradeValue(pr,t,a), y=gradeValue(pr,t,b); return isFinite(x)&&isFinite(y) ? Math.round(Math.abs(x-y)*P*Q.qdays) : null; };
-  const gradeCalc=(t,a,b)=>{ const x=gradeValue(pr,t,a), y=gradeValue(pr,t,b); return isFinite(x)&&isFinite(y) ? ` 차액 1일 ${won(Math.abs(x-y))} × 환자 ${fmt(P)}명 × ${Q.qdays}일.` : ''; };
   const H=(o)=>F.push({id:'',src:'hosp',row:-1,...o});
-  const dRef=[{t:REF.B.sec},{pg:REF.B.pg},BILL], nRef=[{t:REF.C.sec},{pg:REF.C.pg},BILL];
-  if (doc.real>doc.decl) { const a=gradeAmt('doc',doc.decl,doc.real); H({kind:'risk',rule:'docGrade',title:`의사 등급: 신고 ${doc.decl}등급 → 실제 ${doc.real}등급`,det:`실제 인정 의사 ${fmt(doc.realN)}명 (환자 ${fmt(P)}명, ${doc.realN>0?fmt(P/doc.realN)+':1':'의사 0명'}). 높게 청구한 입원료 차액 환수 대상.${gradeCalc('doc',doc.decl,doc.real)}`,amt:a,refs:dRef}); }
-  if (doc.real<doc.decl) { const a=gradeAmt('doc',doc.decl,doc.real); H({kind:'miss',rule:'docGrade',title:`의사 등급: 신고 ${doc.decl}등급 → 실제 ${doc.real}등급 가능 (더 받을 수 있음)`,det:`실제 인정 의사 ${fmt(doc.realN)}명, 전문의 ${fmt(doc.realS)}명. 다음 분기 신고 등급을 올릴 수 있는지 확인.${gradeCalc('doc',doc.decl,doc.real)}`,amt:a,refs:dRef}); }
-  if (nur.real>nur.decl) { const a=gradeAmt('nur',nur.decl,nur.real); H({kind:'risk',rule:'nurGrade',title:`간호 등급: 신고 ${nur.decl}등급 → 실제 ${nur.real}등급`,det:`실제 간호인력 ${fmt(nur.realN)}명 (환자 ${fmt(P)}명, ${nur.realN>0?fmt(P/nur.realN)+':1':'0명'}). 신고 ${fmt(nur.declN)}명과 차이.${gradeCalc('nur',nur.decl,nur.real)}`,amt:a,refs:nRef}); }
-  if (nur.real<nur.decl) { const a=gradeAmt('nur',nur.decl,nur.real); H({kind:'miss',rule:'nurGrade',title:!qs.notice?`간호 분기 통보서 미제출로 6등급 적용 — 실제 ${nur.real}등급 가능`:`간호 등급: 신고 ${nur.decl}등급 → 실제 ${nur.real}등급 가능 (더 받을 수 있음)`,det:`실제 간호인력 ${fmt(nur.realN)}명 (${fmt(P/nur.realN)}:1). ${!qs.notice?'통보서를 내면 높은 등급 적용 가능.':''}${gradeCalc('nur',nur.decl,nur.real)}`,amt:a,refs:nRef}); }
+  const dRef=[{t:REF.B.sec},{pg:REF.B.pg},SRC_FEE,BILL], nRef=[{t:REF.C.sec},{pg:REF.C.pg},SRC_FEE,BILL];
+  const base=num(pr.base);
+  // 차액 = (신고 가감률 − 실제 가감률) × 기준 금액 × 환자 수 × 일수. 양수면 환수 위험, 음수면 청구 누락
+  const gradeFinding=(rule,nm,g,extraTitle,detHead,ref)=>{
+    const diff=g.declRate-g.realRate, ok=isFinite(diff)&&isFinite(base)&&base>0;
+    if (g.decl===g.real && (!ok||Math.abs(diff)<1e-9)) return;
+    const kind = ok&&Math.abs(diff)>1e-9 ? (diff>0?'risk':'miss') : (g.real>g.decl?'risk':'miss');
+    const amt = ok ? Math.round(Math.abs(diff)/100*base*P*Q.qdays) : null;
+    const calc = ok ? ` 가감률 신고 ${pct(g.declRate)} → 실제 ${pct(g.realRate)}: ${fmt(Math.abs(diff),1)}%p × ${won(base)} × 환자 ${fmt(P)}명 × ${Q.qdays}일.` : '';
+    const title = g.decl===g.real ? `${nm} 등급 ${g.real}등급 동일 — ${extraTitle}` : kind==='risk' ? `${nm} 등급: 신고 ${g.decl}등급 → 실제 ${g.real}등급` : (extraTitle && rule==='nurGrade' && !qs.notice ? extraTitle : `${nm} 등급: 신고 ${g.decl}등급 → 실제 ${g.real}등급 가능 (더 받을 수 있음)`);
+    H({kind,rule,title,det:`${detHead} ${kind==='risk'?'높게 청구한 입원료 차액 환수 대상.':'더 받을 수 있는 입원료.'}${calc}`,amt,refs:ref});
+  };
+  gradeFinding('docGrade','의사',doc,'',`실제 인정 의사 ${fmt(doc.realN)}명·전문의 ${fmt(doc.realS)}명 (환자 ${fmt(P)}명, ${doc.realN>0?fmt(P/doc.realN)+':1':'의사 0명'})${doc.realCapped?`, ${doc.realCapped}등급 기준이나 가산 요건 미충족으로 3등급`:''}.`,dRef);
+  gradeFinding('nurGrade','간호',nur, !qs.notice?`간호 분기 통보서 미제출로 6등급 적용 — 실제 ${nur.real}등급 가능`:(nur.penReal&&!nur.penDecl?'간호사 18:1 초과로 15% 추가 감산':''),
+    `실제 간호인력 ${fmt(nur.realN)}명 (환자 ${fmt(P)}명, ${nur.realN>0?fmt(P/nur.realN)+':1':'0명'}), 신고 ${fmt(nur.declN)}명.${nur.penReal?` 간호사만 ${fmt(nur.realRN)}명으로 18:1 초과 → ${fmt(num(pr.rnPenalty),0)}% 추가 감산.`:''}${!qs.notice?' 통보서를 내면 높은 등급 적용 가능.':''}`,nRef);
   // 간호사 비율 2/3 가산
   const rnOK = nur.real<=5 && nur.share>=2/3;
   if (qs.cNurse && !rnOK) H({kind:'risk',rule:'nurRatio',title:'간호사 비율 가산을 청구 중이나 요건 미충족',det:`요건: 간호 1~5등급 + 간호사가 간호인력의 2/3 이상. 실제 ${nur.real}등급, 간호사 비율 ${fmt(nur.share*100,1)}%`,amt:est(pr.nurse),refs:[{t:REF.C.sec},{pg:REF.C.pg}]});
@@ -618,7 +646,7 @@ let curTab='staff', curFilter='all', dirty=false;
 
 function emptyState(){
   const now=new Date();
-  Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices(),priceSample:false});
+  Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices()});
 }
 function sample(){
   emptyState();
@@ -675,9 +703,6 @@ function sample(){
     '2026Q4':{...defaultQS(), cNurse:true, cNeed:true, cDietY:true},
     '2027Q1':{...defaultQS(), docDecl:'1', nurDecl:'5'},
   };
-  // 가상 예시 단가 (실제 고시 단가 아님): 의사는 비율 방식, 간호는 금액 방식으로 둘 다 보여 줌
-  S.prices = {...defaultPrices(), docMode:'pct', docBase:50000, doc:[20,10,0,-10], nurMode:'won', nur:[12000,9000,6000,3000,0,-3000]};
-  S.priceSample = true;
 }
 
 /* ===================== 화면 ===================== */
@@ -685,7 +710,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RULE_LABEL = {fulltime:'상근 시간 미달',parttime:'시간제 미달',contract:'3개월 미만 계약',nurseShort:'16시간 미만',ward:'간호 배치 불일치',nurseRole:'전담 아닌 간호인력',aideContract:'계약직 조무사 환산',quit:'퇴사 후 신고',diet:'영양·조리 32시간',diet08:'0.8명 환산',dietOut:'위탁 급식',license:'면허 미확인',absence:'16일 연속 부재',
   card1:'카드: 원거리',card2:'카드: 위험 업종',card3:'카드: 해외',card4:'카드: 부재 의심',card5:'카드: 연속 부재 추정',card6:'카드: 퇴사 후',cardUnknown:'카드: ID 불명',
-  docGrade:'의사 등급',nurGrade:'간호 등급',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
+  docGrade:'의사 등급',nurGrade:'간호 등급',docCap:'의사 가산 요건',rnRatio:'간호사 18:1 초과',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
 const KIND = {risk:'환수 위험', miss:'청구 누락', warn:'주의'};
 const curQS = () => { const k=`${S.year}Q${S.q}`; return S.quarters[k]=Object.assign(defaultQS(), S.quarters[k]||{}); };
 let R = null;
@@ -713,21 +738,26 @@ function renderResults(){
 
   // 등급 카드
   const gcard=(title,g,declLine,realLine,unit,ratioLine,ref,small)=>{
-    const st=g.real>g.decl?'bad':g.real<g.decl?'up':'';
-    const ban=st==='bad'?`<div class="banner bad">⚠ 신고 ${g.decl}등급, 실제 ${g.real}등급 — 환수 위험</div>`:st==='up'?`<div class="banner up">↑ 실제 ${g.real}등급 가능 — 신고 ${g.decl}등급보다 높음 (청구 누락)</div>`:`<div class="banner good">신고 등급과 실제 등급 일치 (${g.real}등급)</div>`;
+    const fd=F.find(f=>f.rule===(g===doc?'docGrade':'nurGrade')), st=fd?(fd.kind==='risk'?'bad':'up'):'';
+    const am=fd&&fd.amt!=null?` · 추정 ${won(fd.amt)}`:(fd?' · 단가 입력 시 계산':'');
+    const ban=st==='bad'?`<div class="banner bad">⚠ ${g.decl===g.real?`${g.real}등급 동일하나 가감률 낮음`:`신고 ${g.decl}등급, 실제 ${g.real}등급`} — 환수 위험${am}</div>`:st==='up'?`<div class="banner up">↑ ${g.decl===g.real?'가감률 높음':`실제 ${g.real}등급 가능 — 신고 ${g.decl}등급보다 높음`} (청구 누락)${am}</div>`:`<div class="banner good">신고 등급과 실제 등급 일치 (${g.real}등급)</div>`;
     return `<h3>${title}</h3><div class="compare ${st}"><div class="gbox"><div class="k">신고 등급</div><div class="v">${g.decl}등급</div><div class="s">${esc(g.declSrc)}</div></div><div class="arrow">→</div><div class="gbox real"><div class="k">실제 등급</div><div class="v">${g.real}등급</div><div class="s">${ratioLine}</div></div></div>${ban}
       <table class="kv">${declLine}${realLine}</table>${small||''}<div class="ref row">${refHtml(ref)}</div>`;
   };
   $('gDoc').innerHTML = gcard('의사 인력 등급',doc,
     `<tr><td>신고 의사 수 (전문의)</td><td>${fmt(doc.declN)}명 (${fmt(doc.declS)}명)</td></tr><tr><td>신고 인력 기준 등급</td><td>${doc.calcDecl}등급</td></tr>`,
-    `<tr><td>실제 인정 의사 수 (전문의)</td><td>${fmt(doc.realN)}명 (${fmt(doc.realS)}명)</td></tr>`, '',
+    `<tr><td>실제 인정 의사 수 (전문의 · 상근)</td><td>${fmt(doc.realN)}명 (${fmt(doc.realS)}명 · ${fmt(doc.realFull)}명)</td></tr>`+
+    (doc.realCapped?`<tr><td colspan="2" style="text-align:left;color:var(--amber);font-weight:600">실제 ${doc.realCapped}등급 기준이나 가산 요건(상근 1명 포함 2명 이상) 미충족 → 3등급</td></tr>`:'')+
+    `<tr><td>입원료 가감률 (신고 → 실제)</td><td>${pct(doc.declRate)} → ${pct(doc.realRate)}</td></tr>`, '',
     doc.realN>0?`${fmt(P/doc.realN)}:1 · 전문의 ${fmt(doc.realS/doc.realN*100,1)}%`:'인정 의사 0명',
-    [{t:REF.B.sec},{pg:REF.B.pg},BILL], `<p class="note">1등급 35:1 이하+전문의 50% 이상 · 2등급 35:1 이하 · 3등급 35:1 초과 40:1 이하 · 4등급 40:1 초과</p>`);
+    [{t:REF.B.sec},{pg:REF.B.pg},SRC_FEE,BILL], `<p class="note">1등급 35:1 이하+전문의 50% 이상 · 2등급 35:1 이하 · 3등급 35:1 초과 40:1 이하 · 4등급 40:1 초과. 1·2등급 가산은 상근 의사 1명 포함 의사 2명 이상(반올림)일 때만</p>`);
   $('gNur').innerHTML = gcard('간호 인력 등급',nur,
     `<tr><td>신고 간호인력</td><td>${fmt(nur.declN)}명</td></tr><tr><td>신고 인력 기준 등급</td><td>${nur.calcDecl}등급</td></tr>`,
-    `<tr><td>실제 간호인력 (간호사)</td><td>${fmt(nur.realN)}명 (${fmt(nur.realRN)}명, ${fmt(nur.share*100,1)}%)</td></tr><tr><td>분기 통보서</td><td>${qs.notice?'제출':'미제출'}</td></tr>`, '',
+    `<tr><td>실제 간호인력 (간호사)</td><td>${fmt(nur.realN)}명 (${fmt(nur.realRN)}명, ${fmt(nur.share*100,1)}%)</td></tr>`+
+    `<tr><td>환자 대 간호사 (조무사 제외)</td><td${nur.penReal?' style="color:var(--red)"':''}>${isFinite(nur.rnRatioReal)?fmt(nur.rnRatioReal)+':1':'간호사 0명'}${nur.penReal?` — 18:1 초과, ${fmt(num(R.pr.rnPenalty),0)}% 추가 감산`:''}</td></tr>`+
+    `<tr><td>분기 통보서</td><td>${qs.notice?'제출':'미제출'}</td></tr><tr><td>입원료 가감률 (신고 → 실제)</td><td>${pct(nur.declRate)} → ${pct(nur.realRate)}</td></tr>`, '',
     nur.realN>0?`${fmt(P/nur.realN)}:1`:'간호인력 0명',
-    [{t:REF.C.sec},{pg:REF.C.pg},BILL], `<p class="note">1등급 4.5:1 미만 · 2등급 5:1 미만 · 3등급 5.5:1 미만 · 4등급 6:1 미만 · 5등급 6.5:1 미만 · 6등급 6.5:1 이상<br><small>등급 숫자는 심평원 2020년 자료 기준, 최신 고시로 확인 필요</small></p>`);
+    [{t:REF.C.sec},{pg:REF.C.pg},SRC_FEE,BILL], `<p class="note">1등급 4.5:1 미만 · 2등급 5:1 미만 · 3등급 5.5:1 미만 · 4등급 6:1 미만 · 5등급 6.5:1 미만 · 6등급 6.5:1 이상<br><small>건강보험요양급여비용 2026년 1월판 913~914쪽</small></p>`);
 
   // 가산 요건 표
   const fmark=(ok,claimed)=>{
@@ -815,7 +845,7 @@ function renderTable(){
 
 /* 병원 정보 패널 */
 const PRICE_FIELDS=[['nurse','간호사 비율 가산'],['need','필요인력 별도 보상'],['dietY','식대 영양사 가산'],['dietC','식대 조리사 가산'],
-  ...[1,2,3,4].map(g=>[`doc.${g-1}`,`의사 ${g}등급 입원료`]),...[1,2,3,4,5,6].map(g=>[`nur.${g-1}`,`간호 ${g}등급 입원료`])];
+  ...[1,2,3,4].map(g=>[`doc.${g-1}`,`의사 ${g}등급 가감률(%)`]),...[1,2,3,4,5,6].map(g=>[`nur.${g-1}`,`간호 ${g}등급 가감률(%)`]),['base','입원료 기준 금액(1일)'],['rnPenalty','간호사 18:1 초과 감산(%)']];
 function getPrice(k){ const [a,b]=k.split('.'); return b==null?S.prices[a]:S.prices[a][+b]; }
 function setPrice(k,v){ const [a,b]=k.split('.'); if(b==null) S.prices[a]=v; else S.prices[a][+b]=v; }
 function syncSettings(){
@@ -826,27 +856,25 @@ function syncSettings(){
   $('manualP').value=qs.manualP; $('docDecl').value=qs.docDecl; $('nurDecl').value=qs.nurDecl;
   $('chkNotice').checked=qs.notice; $('chkEquip').checked=qs.equip;
   $('chkNurse').checked=qs.cNurse; $('chkNeed').checked=qs.cNeed; $('chkDietY').checked=qs.cDietY; $('chkDietC').checked=qs.cDietC;
-  $('setKm').value=S.km; $('setCat').value=S.cats;
+  $('setKm').value=S.km; $('setCat').value=S.cats; $('basePrice').value=S.prices.base;
   $('priceGrid').innerHTML=PRICE_FIELDS.slice(0,4).map(([k,l])=>`<div class="field"><span>${l}</span><input type="number" min="0" step="1" data-price="${k}" value="${esc(getPrice(k))}"></div>`).join('');
   syncGradePrices();
 }
 function gradePriceEditor(t,n){
-  const mode=S.prices[t+'Mode']||'won', pct=mode==='pct';
-  return `<div class="gp-head"><b>등급별 입원료 (차액 계산용)</b><select data-pmode="${t}"><option value="won"${pct?'':' selected'}>1일 금액(원)</option><option value="pct"${pct?' selected':''}>가산·감산 비율(%)</option></select>`+
-    (pct?`<label>기준 입원료 <input type="number" step="any" data-pbase="${t}" value="${esc(S.prices[t+'Base'])}" style="width:96px"> 원</label>`:'')+`</div>`+
-    `<div class="gp-grid">${Array.from({length:n},(_,i)=>`<label>${i+1}등급 <input type="number" step="any" data-price="${t}.${i}" value="${esc(S.prices[t][i])}"> ${pct?'%':'원'}</label>`).join('')}</div>`+
-    `<p class="note">금액 = |신고 등급 금액 − 실제 등급 금액| × 환자 수 × 적용 분기 일수. ${pct?'등급 금액 = 기준 입원료 × (1 + 비율/100). 감산은 음수(예: −10). ':'환자 1인 1일 입원료 또는 가산·감산액. '}비워 두면 "단가 입력 시 계산"으로 표시.`+
-    (S.priceSample?' <b style="color:var(--amber)">예시 데이터의 값은 가상 예시값입니다 — 병원 고시 단가로 바꾸세요.</b>':'')+`</p>`;
+  return `<div class="gp-head"><b>등급별 입원료 가감률 (%)</b><span class="small">기본값: 요양급여비용 2026년 1월판 913~914쪽</span></div>`+
+    `<div class="gp-grid">${Array.from({length:n},(_,i)=>`<label>${i+1}등급 <input type="number" step="any" data-price="${t}.${i}" value="${esc(S.prices[t][i])}"> %</label>`).join('')}`+
+    (t==='nur'?`<label title="환자 수 대 간호사(간호조무사 제외) 18:1 초과 시">18:1 초과 감산 <input type="number" step="any" data-price="rnPenalty" value="${esc(S.prices.rnPenalty)}"> %</label>`:'')+`</div>`+
+    `<p class="note">차액 = (신고 등급 가감률 − 실제 등급 가감률) × 기준 금액 <span class="baseAmt">${won(num(S.prices.base))||'(미입력)'}</span> × 환자 수 × 적용 분기 일수.`+
+    (t==='doc'?' 1·2등급 가산은 상근 의사 1명 포함 의사 수 2명 이상(소수점 반올림)일 때만, 아니면 3등급.':' 환자 대 간호사(조무사 제외) 18:1 초과면 1~5등급이라도 추가 감산.')+
+    ` 비워 두면 "단가 입력 시 계산".<br><small>정액수가(환자군별) 환자는 실제 금액이 다를 수 있음, 입원료 소정점수 기준 추정</small></p>`;
 }
 function syncGradePrices(){ $('gDocPrice').innerHTML=gradePriceEditor('doc',4); $('gNurPrice').innerHTML=gradePriceEditor('nur',6); }
-['gDocPrice','gNurPrice'].forEach(id=>{
-  $(id).addEventListener('input',e=>{
-    const el=e.target, v=el.value===''?'':Number(el.value);
-    if (el.dataset.price) setPrice(el.dataset.price,v); else if (el.dataset.pbase) S.prices[el.dataset.pbase+'Base']=v; else return;
-    changed();
-  });
-  $(id).addEventListener('change',e=>{ const t=e.target.dataset.pmode; if(!t) return; S.prices[t+'Mode']=e.target.value; syncGradePrices(); changed(); });
-});
+['gDocPrice','gNurPrice'].forEach(id=>$(id).addEventListener('input',e=>{
+  const el=e.target; if (!el.dataset.price) return;
+  setPrice(el.dataset.price, el.value===''?'':Number(el.value)); changed();
+}));
+$('basePrice').addEventListener('input',e=>{ S.prices.base=e.target.value===''?'':Number(e.target.value); changed(); syncGradeNotes(); });
+function syncGradeNotes(){ document.querySelectorAll('.baseAmt').forEach(n=>n.textContent=won(num(S.prices.base))||'(미입력)'); }
 
 /* 이벤트 */
 let tmr;
@@ -963,7 +991,6 @@ function importSheets(sheets){
     if(a.startsWith('위험업종')&&r[1]) S.cats=String(r[1]);
     if(a.startsWith('적용분기')){ const m=String(r[1]).match(/(\d{4})\D*([1-4])/); if(m){S.year=+m[1];S.q=+m[2];} }
     const pf=PRICE_FIELDS.find(([k,l])=>norm('단가'+l)===a); if(pf&&isFinite(num(r[1]))) setPrice(pf[0],num(r[1]));
-    [['doc','의사'],['nur','간호']].forEach(([t,nm])=>{ if(a===norm(`단가${nm}방식`)&&/^(won|pct)$/.test(r[1])) S.prices[t+'Mode']=r[1]; if(a===norm(`단가${nm}기준입원료`)&&isFinite(num(r[1]))) S.prices[t+'Base']=num(r[1]); });
   });
   const qsh=findSheet(sheets,'분기신고');
   if (qsh) mapRows(qsh,[['key','적용분기'],['docDecl','의사신고등급'],['nurDecl','간호신고등급'],['notice','간호분기통보서'],['equip','장비사용가능'],['cNurse','간호사비율가산'],['cNeed','필요인력'],['cDietY','영양사가산'],['cDietC','조리사가산'],['manualP','입원환자수']]).forEach(r=>{
@@ -1009,9 +1036,9 @@ function sheetXml(rows){
 function buildWorkbook(){
   const r=compute(S), Q=r.Q, YN=b=>b?'Y':'N';
   const sh=[
-    ['안내',[['세이프클레임 요양병원 자동판정 v2 — 브라우저 도구에서 저장한 파일'],[''],['적용 분기',`${S.year}Q${S.q}`],['원거리 기준(km)',S.km],['위험 업종(| 로 구분)',S.cats],...PRICE_FIELDS.map(([k,l])=>['단가 '+l,getPrice(k)]),['단가 의사 방식',S.prices.docMode],['단가 의사 기준 입원료',S.prices.docBase],['단가 간호 방식',S.prices.nurMode],['단가 간호 기준 입원료',S.prices.nurBase],[''],['주의','이 파일에는 직원 개인정보가 들어 있을 수 있습니다. 병원 내부에서만 보관하세요. 금액은 모두 추정입니다.']]],
+    ['안내',[['세이프클레임 요양병원 자동판정 v2 — 브라우저 도구에서 저장한 파일'],[''],['적용 분기',`${S.year}Q${S.q}`],['원거리 기준(km)',S.km],['위험 업종(| 로 구분)',S.cats],...PRICE_FIELDS.map(([k,l])=>['단가 '+l,getPrice(k)]),[''],['주의','이 파일에는 직원 개인정보가 들어 있을 수 있습니다. 병원 내부에서만 보관하세요. 금액은 모두 추정입니다.']]],
     ['판정결과',[['구분','직원ID','이름','항목','내용','추정 금액(원)','체크리스트','근거 쪽수','묶인 상세 내역'],...r.F.map(f=>{const p=r.byId[f.id];return [KIND[f.kind],f.id||'병원 전체',p?p.name:'',f.title,f.det,f.amt!=null?f.amt:(f.src==='hosp'&&f.kind!=='warn'?'단가 입력 시 계산':''),f.refs.filter(x=>x.t).map(x=>x.t).join(', '),f.refs.filter(x=>x.pg).map(x=>x.pg).join(', '),f.items?f.items.map(i=>i.det).join(' / '):''];})]],
-    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['비고','간호 등급 숫자는 심평원 2020년 자료 기준, 최신 고시로 확인 필요']]],
+    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['의사 가감률 (신고 → 실제)',pct(r.doc.declRate)+' → '+pct(r.doc.realRate)],['간호 가감률 (신고 → 실제)',pct(r.nur.declRate)+' → '+pct(r.nur.realRate)],['입원료 기준 금액',r.pr.base],['근거','건강보험요양급여비용 2026년 1월판 913~914쪽, 917쪽'],['비고','정액수가(환자군별) 환자는 실제 금액이 다를 수 있음, 입원료 소정점수 기준 추정']]],
     ['인원산정',[['구분','직원ID','이름','직종','신고 인정','실제 인정','사유'],...r.rows.map(x=>[x.cat,x.id,x.name,x.job,isFinite(x.decl)?Math.round(x.decl*1000)/1000:'',Math.round(x.real*1000)/1000,x.note])]],
     ['1_직원명부',[STAFF_COLS.map(c=>({spec:'전문의(Y/N)',type:'신고형태(상근/비상근)',hours:'실제 주당 근무시간',days:'실제 주당 근무일수',license:'면허 확인(Y/N)',contract:'계약기간(개월)'}[c.k]||c.h)),...S.staff.map(p=>STAFF_COLS.map(c=>p[c.k]))]],
     ['2_부재기록',[['직원ID','시작일','종료일','연속 일수','사유'],...S.absences.map(a=>{const s=dval(a.start),e=dval(a.end);return [a.id,a.start,a.end,isFinite(s)&&isFinite(e)?Math.round((e-s)/DAY)+1:'',a.reason];})]],

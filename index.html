@@ -221,7 +221,7 @@ footer.refs li{margin:2px 0}
       <div class="field"><span>입원환자 수 (산정 기간 평균)</span><strong id="patAuto"></strong></div>
       <div class="field"><span>직접 입력 <small class="small">(입원환자 수 표에 기록이 없을 때)</small></span><input type="number" id="manualP" min="0" step="0.01"></div>
       <div class="field"><span>입원료 기준 금액 (1일) <small class="small">270.04점 × 84.2원</small></span><span><input type="number" id="basePrice" min="0" step="1" style="width:110px"> 원</span></div>
-      <p class="note" style="margin-top:4px">등급 가감·감산은 정액수가 환자도 이 금액(입원료 소정점수) 기준 — 2026년 1월판 903·913쪽</p>
+      <p class="note" style="margin-top:4px">등급 가감·감산은 정액수가 환자도 이 금액(입원료 소정점수) 기준 — 2026년 1월판 903쪽 5번</p>
     </div>
     <div>
       <div class="field"><span>의사 신고 등급</span><select id="docDecl"><option value="">신고 인력으로 계산</option><option value="1">1등급</option><option value="2">2등급</option><option value="3">3등급</option><option value="4">4등급</option></select></div>
@@ -287,7 +287,11 @@ footer.refs li{margin:2px 0}
     <li>D장 영양사·조리사 식대 가산 — 심사지침 977쪽 (주 40시간 1명, 32~40시간 0.8명, 조리사 면허, 위탁업체 제외)</li>
     <li>E장 필요인력 별도 보상제 — 심사지침 1390쪽 (약사 + 5개 직종 중 4개 이상 상근, 1일 1,710원)</li>
     <li>K장 법인카드 대조 — 규칙 1 원거리 · 2 위험 업종 · 3 해외 · 4 부재 의심 · 5 연속 부재 추정 · 6 퇴사 후 사용</li>
-    <li>입원료 등급별 가감률 — 건강보험요양급여비용 2026년 1월판 903·913~914·917쪽 (기준 금액 270.04점 × 84.2원 = 22,737원, 정액수가 환자도 같은 기준, 의사 1·2등급 가산 요건, 간호사 18:1 초과 15% 감산)</li>
+    <li>입원료 등급별 가감률 — 건강보험요양급여비용 2026년 1월판 913~914·917쪽, 정액수가 환자도 같은 기준은 903쪽 5번 (기준 금액 270.04점 × 84.2원 = 22,737원, 의사 1·2등급 가산 요건, 간호사 18:1 초과 15% 감산)</li>
+    <li>입원기간 감산 (181일째 5%, 271일째 10%, 361일째 15%, 퇴원 후 90일 이내 재입원 합산) — 건강보험요양급여비용 2026년 1월판 903쪽 (제3편 제2부 산정지침 4.라)</li>
+    <li>9인 이상 병실 감산 — 정액수가는 903쪽 4.마 (요양병원입원료 소정점수의 30% 감산), 일반 요양병원입원료는 912쪽 (해당 점수의 70% 산정)</li>
+    <li>환자군 분류 — 심사지침 1364~1368쪽, ADL 향상 활동 가산 1366쪽, 환자군별 1일 금액 2026년 1월판 904·918쪽</li>
+    <li>입원료 차등 등급 청구 기재 — 청구방법 작성요령 637~639쪽</li>
   </ul>
   <p class="note">병원 내부의 1차 자가점검용입니다. 경고는 '서류로 소명이 필요한 지점'이며 위법 확정이 아닙니다. 금액은 모두 추정입니다. 최종 판단은 고시·심사지침 원문으로 확인하세요. 법인카드만 점검 대상이며 직원 개인카드는 본인 동의 없이 점검할 수 없습니다.</p>
 </footer>
@@ -337,7 +341,7 @@ const defaultQS = () => ({docDecl:'', nurDecl:'', notice:true, equip:true, cNurs
    등급별 가감률(%): 의사 913~914쪽, 간호 913~914쪽, 간호사 18:1 초과 15% 추가 감산 */
 const PT_SCORE = 270.04, PT_UNIT = 84.2;
 const defaultPrices = () => ({nurse:2000, need:1710, dietY:'', dietC:'', base:Math.round(PT_SCORE*PT_UNIT), doc:[13,5,0,-50], nur:[60,50,35,20,0,-50], rnPenalty:15});
-const SRC_FEE = {pg:'요양급여비용 2026년 1월판 903·913~914·917쪽'};
+const SRC_FEE = {pg:'요양급여비용 2026년 1월판 903쪽 5번·913~914·917쪽'};
 const pct = v => isFinite(v) ? (v>0?'+':v<0?'−':'')+fmt(Math.abs(v),1)+'%' : '–';
 
 function gradeDoc(P,n,s){ if(!(n>0)) return 4; const r=P/n; return r<=35 ? (s/n>=0.5?1:2) : (r<=40?3:4); }
@@ -489,7 +493,8 @@ function groupRuns(F, S){
 /* ===== 환자별 입원: 입원기간 감산 · 9인 이상 병실 감산 ===== */
 // 참고용 환자군 1일 금액(기본 등급) — 2026년 1월판 918쪽
 const PT_GROUPS = {'의료최고도':71111,'의료고도':61403,'의료중도':50158,'의료경도':48029,'선택입원군':31978};
-const SRC_STAY = {pg:'요양급여비용 2026년 1월판 (요양병원 입원료 감산)'};
+const SRC_STAY = {pg:'요양급여비용 2026년 1월판 903쪽 (제3편 제2부 산정지침 4.라)'};
+const SRC_ROOM = [{pg:'요양급여비용 2026년 1월판 903쪽 4.마 (정액수가 30% 감산)'},{pg:'912쪽 (일반 요양병원입원료 70% 산정)'}];
 const SRC_PTG = {pg:'요양급여비용 2026년 1월판 918쪽'};
 // 누적 입원 n일째 감산률(%): 181~270일 5, 271~360일 10, 361일~ 15
 const stayTier = n => n>=361?15 : n>=271?10 : n>=181?5 : 0;
@@ -531,7 +536,7 @@ function inpatientFindings(S, Q, pr){
         F.push({...b,kind:'miss',rule:'stayOver',title: cPrior>reqPrior ? `입원기간 감산 과다 — 이전 입원 ${cPrior}일을 합산했으나 합산 대상은 ${reqPrior}일` : '입원기간 감산 과다',det:`${period} 중 필요한 감산: ${tierTxt}. ${chain}. 더 깎인 ${over}%·일 × ${won(base)}.`,amt:amtOf(over),refs:refsStay});
       }
       if (room>=9 && yn(s.roomCut)!=='Y'){
-        F.push({...b,kind:'risk',rule:'roomCut',title:`${fmt(room,0)}인 병실 — 9인 이상 병실 30% 감산 미적용`,det:`${period} × 30% × ${won(base)}.`,amt:amtOf(30*days),refs:[{t:'9인 이상 병실 감산'},SRC_STAY]});
+        F.push({...b,kind:'risk',rule:'roomCut',title:`${fmt(room,0)}인 병실 — 9인 이상 병실 30% 감산 미적용`,det:`${period} × 30% × ${won(base)}.`,amt:amtOf(30*days),refs:[{t:'9인 이상 병실 감산'},...SRC_ROOM]});
       }
     }
   }
@@ -1013,7 +1018,7 @@ function cellInput(c,v){
 function renderTable(){
   const T=TABLES[curTab], rows=S[curTab];
   $('tableHost').innerHTML=`<datalist id="jobList">${JOBS.map(j=>`<option value="${j}">`).join('')}</datalist><datalist id="staffList">${S.staff.filter(p=>p.id).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`+
-    (curTab==='inpatients'?`<p class="note" style="margin-top:0"><b>환자 실명·주민번호는 넣지 말고 가명 ID만 쓰세요.</b> 같은 환자의 입원은 한 줄씩 따로 넣으면(이전 입원 포함) 퇴원 후 90일 이내 재입원을 자동으로 합산합니다. 입원일 포함·퇴원일 제외로 세고, 적용 분기 ${esc(R?R.Q.label:'')} 안의 날만 판정합니다.<br>입원기간 감산: 누적 181~270일째 5% · 271~360일째 10% · 361일째부터 15% (기준 ${won(num(S.prices.base))}). 9인 이상 병실: 30% 감산.</p><table class="plain" style="width:auto;margin-bottom:10px"><thead><tr><th>환자군 (참고, 기본 등급)</th>${Object.keys(PT_GROUPS).map(g=>`<th>${g}</th>`).join('')}<th>근거</th></tr></thead><tbody><tr><td>1일 금액</td>${Object.values(PT_GROUPS).map(v=>`<td class="n">${won(v)}</td>`).join('')}<td>2026년 1월판 918쪽</td></tr></tbody></table>`:'')+
+    (curTab==='inpatients'?`<p class="note" style="margin-top:0"><b>환자 실명·주민번호는 넣지 말고 가명 ID만 쓰세요.</b> 같은 환자의 입원은 한 줄씩 따로 넣으면(이전 입원 포함) 퇴원 후 90일 이내 재입원을 자동으로 합산합니다. 입원일 포함·퇴원일 제외로 세고, 적용 분기 ${esc(R?R.Q.label:'')} 안의 날만 판정합니다.<br>입원기간 감산: 누적 181~270일째 5% · 271~360일째 10% · 361일째부터 15%, 퇴원 후 90일 이내 재입원 합산 (903쪽 4.라, 기준 ${won(num(S.prices.base))}). 9인 이상 병실: 30% 감산 (903쪽 4.마, 일반 입원료는 912쪽 70% 산정).</p><table class="plain" style="width:auto;margin-bottom:10px"><thead><tr><th>환자군 (참고, 기본 등급)</th>${Object.keys(PT_GROUPS).map(g=>`<th>${g}</th>`).join('')}<th>근거</th></tr></thead><tbody><tr><td>1일 금액</td>${Object.values(PT_GROUPS).map(v=>`<td class="n">${won(v)}</td>`).join('')}<td>2026년 1월판 918쪽</td></tr></tbody></table>`:'')+
     (curTab==='patientRows'?'<p class="note" style="margin-top:0">기간별 일평균 입원환자 수. 일별·월별 어느 단위로 넣어도 산정 기간에 걸친 날만 골라 평균합니다. 기간이 겹치면 아래 행이 우선입니다.</p>':'')+
     `<div class="tblwrap"><table class="data"><thead><tr>${T.cols.map(c=>`<th>${c.h}</th>`).join('')}${curTab==='patientRows'?'':'<th>경고</th>'}<th></th></tr></thead><tbody>`+
     rows.map((r,i)=>`<tr data-i="${i}">${T.cols.map(c=>c.t==='calc'?`<td class="calc c-${c.k}" style="text-align:right;color:var(--muted)"></td>`:c.t==='btn'?`<td><button data-pgsel="${i}" style="font-size:.8rem;padding:3px 9px">상세 입력</button></td>`:`<td>${cellInput(c,r[c.k]??'')}</td>`).join('')}${curTab==='patientRows'?'':'<td class="w"></td>'}<td><button class="ghost" data-del="${i}" title="행 삭제">✕</button></td></tr>`).join('')+
@@ -1261,7 +1266,7 @@ function buildWorkbook(){
   const sh=[
     ['안내',[['세이프클레임 요양병원 자동판정 v2 — 브라우저 도구에서 저장한 파일'],[''],['적용 분기',`${S.year}Q${S.q}`],['원거리 기준(km)',S.km],['위험 업종(| 로 구분)',S.cats],...PRICE_FIELDS.map(([k,l])=>['단가 '+l,getPrice(k)]),[''],['주의','이 파일에는 직원 개인정보가 들어 있을 수 있습니다. 병원 내부에서만 보관하세요. 금액은 모두 추정입니다.']]],
     ['판정결과',[['구분','직원ID','이름','항목','내용','추정 금액(원)','체크리스트','근거 쪽수','묶인 상세 내역'],...r.F.map(f=>{const p=r.byId[f.id];return [KIND[f.kind],f.id||'병원 전체',p?p.name:'',f.title,f.det,f.amt!=null?f.amt:(f.src==='hosp'&&f.kind!=='warn'?'단가 입력 시 계산':''),f.refs.filter(x=>x.t).map(x=>x.t).join(', '),f.refs.filter(x=>x.pg).map(x=>x.pg).join(', '),f.items?f.items.map(i=>i.det).join(' / '):''];})]],
-    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['의사 가감률 (신고 → 실제)',pct(r.doc.declRate)+' → '+pct(r.doc.realRate)],['간호 가감률 (신고 → 실제)',pct(r.nur.declRate)+' → '+pct(r.nur.realRate)],['입원료 기준 금액',r.pr.base],['근거','건강보험요양급여비용 2026년 1월판 913~914쪽, 917쪽'],['비고','등급 가감은 정액수가 환자도 입원료 소정점수(270.04점) 기준 — 2026년 1월판 903·913쪽']]],
+    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['의사 가감률 (신고 → 실제)',pct(r.doc.declRate)+' → '+pct(r.doc.realRate)],['간호 가감률 (신고 → 실제)',pct(r.nur.declRate)+' → '+pct(r.nur.realRate)],['입원료 기준 금액',r.pr.base],['근거','건강보험요양급여비용 2026년 1월판 913~914·917쪽, 정액수가 적용 903쪽 5번, 입원기간 감산 903쪽 4.라, 9인 이상 병실 903쪽 4.마·912쪽'],['비고','등급 가감은 정액수가 환자도 입원료 소정점수(270.04점) 기준 — 2026년 1월판 903쪽 5번']]],
     ['인원산정',[['구분','직원ID','이름','직종','신고 인정','실제 인정','사유'],...r.rows.map(x=>[x.cat,x.id,x.name,x.job,isFinite(x.decl)?Math.round(x.decl*1000)/1000:'',Math.round(x.real*1000)/1000,x.note])]],
     ['1_직원명부',[STAFF_COLS.map(c=>({spec:'전문의(Y/N)',type:'신고형태(상근/비상근)',hours:'실제 주당 근무시간',days:'실제 주당 근무일수',license:'면허 확인(Y/N)',contract:'계약기간(개월)'}[c.k]||c.h)),...S.staff.map(p=>STAFF_COLS.map(c=>p[c.k]))]],
     ['2_부재기록',[['직원ID','시작일','종료일','연속 일수','사유'],...S.absences.map(a=>{const s=dval(a.start),e=dval(a.end);return [a.id,a.start,a.end,isFinite(s)&&isFinite(e)?Math.round((e-s)/DAY)+1:'',a.reason];})]],

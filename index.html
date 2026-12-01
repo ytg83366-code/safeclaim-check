@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 개인정보 보호: 이 페이지는 어떤 서버와도 통신하지 않습니다. 아래 정책이 네트워크 요청 자체를 브라우저 수준에서 차단합니다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://care-eno.com; form-action 'none'; base-uri 'none'">
+<!-- 개인정보 보호: 직원·환자 자료는 어떤 서버로도 보내지 않습니다. 아래 정책은 「병원 검색」(care-eno.com, 병원 이름만)과
+     같은 폴더의 sample-data.js(가상 예시, 버튼을 누를 때만) 말고는 네트워크 요청을 브라우저 수준에서 차단합니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://care-eno.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>세이프클레임 · 요양병원 현지조사 대비 자동판정 v3</title>
 <style>
@@ -112,7 +113,32 @@ details.calc{margin-top:14px}
 .pubpill{background:#e6f0fb;color:#1f5fbf;border:1px solid var(--blue-line);font-size:.72rem;vertical-align:middle}
 .publist{margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .publist button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--soft);border-radius:0;padding:8px 12px;background:#fff}
-.publist button:hover{background:var(--accent-soft)}
+.publist button:hover{background:#dce8fa}
+.publist button.sel{background:#c9dbf6;font-weight:700;box-shadow:inset 4px 0 0 var(--accent)}
+.publist button.sel .small{color:#1d3f75}
+button.danger{border-color:var(--red-line);color:var(--red)}
+button.danger:hover{background:var(--red-soft)}
+button.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
+.pill.est{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);font-size:.7rem;padding:0 6px}
+.modal{position:fixed;inset:0;background:rgba(20,28,40,.45);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:36px 16px}
+.modal[hidden]{display:none}
+.mbox{background:#fff;border-radius:12px;max-width:1000px;width:100%;padding:18px 22px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.mbox h3{margin:0 0 10px;font-size:1.05rem}
+.mbox .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.mbox .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:.86rem;margin:6px 0}
+.mbox select,.mbox input[type=text],.mbox input[type=number]{font:inherit;font-size:.85rem;padding:4px 7px;border:1px solid var(--line);border-radius:6px}
+table.map{border-collapse:collapse;width:100%;font-size:.82rem;margin-top:8px}
+table.map th,table.map td{padding:4px 6px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:middle}
+table.map th{background:var(--soft);font-size:.78rem;position:sticky;top:0}
+table.map td.pv{color:var(--muted);font-size:.78rem;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.map tr.req td:first-child{font-weight:700}
+table.map tr.unset td{background:#fffaf0}
+table.map select{max-width:230px}
+.mapwrap{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.warnbox{background:var(--red-soft);border:1px solid var(--red-line);color:#7a1b1b;border-radius:8px;padding:8px 12px;font-size:.85rem;margin:8px 0}
+.okbox{background:var(--green-soft);border:1px solid #bfe0cc;color:var(--green);border-radius:8px;padding:8px 12px;font-size:.86rem;margin:8px 0}
+.problist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.ansbox{margin-top:12px;border:1px solid var(--blue-line);background:#f7faff;border-radius:9px;padding:10px 14px;font-size:.88rem}
 .pubgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
 .pubbox{border:1px solid var(--blue-line);border-radius:9px;padding:10px 12px;background:#f7faff}
 .pubbox h4{margin:0 0 6px;font-size:.86rem;color:var(--accent)}
@@ -226,7 +252,7 @@ footer.refs li{margin:2px 0}
 </style>
 </head>
 <body>
-<div class="privacybar"><div class="wrap"><b>🔒 개인정보는 이 컴퓨터 브라우저 안에서만 처리됩니다</b><span>직원·환자 자료는 서버로 보내지 않음 · 「병원 검색」 때만 공개정보 서버(care-eno.com)에 병원 이름을 보냄 · 그 밖의 네트워크는 차단(CSP) · 창을 닫으면 사라집니다 · 이 공개 페이지에는 가상 예시만 들어 있습니다</span></div></div>
+<div class="privacybar"><div class="wrap"><b>🔒 개인정보는 이 컴퓨터 브라우저 안에서만 처리됩니다</b><span>직원·환자 자료는 서버로 보내지 않음 · 「병원 검색」 때만 공개정보 서버(care-eno.com)에 병원 이름을 보냄 · 그 밖의 네트워크는 차단(CSP) · 창을 닫으면 사라집니다(필요하면 「전체 백업 저장」) · 이 공개 페이지에는 가상 예시만 들어 있고, 버튼을 눌러야 불러옵니다</span></div></div>
 <header class="top">
   <div class="wrap">
     <h1>요양병원 현지조사 대비 자동판정 v3 <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:.75rem;vertical-align:middle">예시는 모두 가상 데이터</span> <small>세이프클레임 1차 체크리스트 기준 · 환수 위험과 청구 누락을 함께 찾습니다</small></h1>
@@ -237,17 +263,25 @@ footer.refs li{margin:2px 0}
 
 <section class="panel">
   <h2><span class="n">1</span>데이터 불러오기</h2>
-  <p class="hint">「세이프클레임_요양병원 자동판정 시제품_v1.xlsx」 양식이나 이 도구에서 저장한 엑셀은 그대로 읽힙니다. 아래 표에서 직접 입력·수정해도 됩니다.</p>
+  <p class="hint">처음에는 <b>빈 상태</b>로 열립니다. 병원 자료는 아래 5번 「입력 데이터」의 탭마다 <b>엑셀·CSV 가져오기</b>로 넣으세요 (열 이름이 달라도 「열 맞추기」에서 연결). 이 도구에서 저장한 결과 엑셀·시제품 양식은 「엑셀 파일 통째로 불러오기」로 한 번에 읽힙니다.</p>
   <div class="toolbar">
-    <label class="btn primary" for="file">엑셀 파일 불러오기</label>
+    <label class="btn primary" for="file" title="이 도구의 결과 엑셀 또는 「세이프클레임_요양병원 자동판정 시제품_v1.xlsx」 양식 (모든 시트)">엑셀 파일 통째로 불러오기</label>
     <input type="file" id="file" accept=".xlsx,.xlsm">
-    <button id="btnSample" title="가상 요양병원 150병상 · 2022~2026년 · 1만 건 이상">가상 예시 데이터 (5년치)</button>
-    <button id="btnSmall" title="직원 20명 · 2026년 4분기 예시">작은 예시</button>
-    <button id="btnBlank">빈 양식으로 시작</button>
+    <button id="btnBackup" title="모든 입력 자료와 설정을 JSON 파일 하나로 이 컴퓨터에 저장">전체 백업 저장</button>
+    <label class="btn" for="backupFile" title="「전체 백업 저장」으로 만든 파일">백업 불러오기</label>
+    <input type="file" id="backupFile" accept=".json,application/json">
     <button id="btnExport">결과 엑셀 내려받기</button>
     <button id="btnPrint" title="인쇄 창에서 대상: 'PDF로 저장'을 고르세요">결과 PDF 내려받기</button>
+    <button id="btnResetAll" class="danger" title="입력 자료·통보서·공개정보·판정결과를 모두 지움 (연도별 기준표는 남김)">전체 초기화</button>
+  </div>
+  <div class="toolbar" style="margin-top:8px">
+    <span class="small">가상 예시 (실제 인물·병원 아님):</span>
+    <button id="btnSample" title="가상 요양병원 150병상 · 2022~2026년 · 1만 건 이상 · 정답표 포함 (sample-data.js)">가상 예시 데이터 (5년치)</button>
+    <button id="btnSmall" title="직원 20명 · 2026년 4분기 예시 (sample-data.js)">작은 예시</button>
+    <button id="btnAnswer" hidden title="가상 예시 데이터의 정답표와 2022~2026년 20개 분기 판정 결과를 비교">정답표와 대조</button>
     <span class="status" id="status"></span>
   </div>
+  <div id="answerBox" class="ansbox" hidden></div>
 </section>
 
 <section class="panel" id="pubSection">
@@ -271,7 +305,8 @@ footer.refs li{margin:2px 0}
     <div>
       <div class="field"><span>등급 적용 분기</span><span><select id="selYear" style="width:90px"></select> <select id="selQ" style="width:70px"><option value="1">1분기</option><option value="2">2분기</option><option value="3">3분기</option><option value="4">4분기</option></select> <button id="btnAll" style="font-size:.8rem;padding:4px 9px">전체 기간 보기</button></span></div>
       <div class="period" id="periodInfo"></div>
-      <div class="field"><span>입원환자 수 (산정 기간 평균)</span><strong id="patAuto"></strong></div>
+      <div class="field"><span>입원환자 수 (산정 기간 평균) <small class="small">등급 판정</small></span><strong id="patAuto"></strong></div>
+      <div class="field"><span>입원 연인원 (적용 기간 합계) <small class="small">금액 계산</small></span><strong id="pdAuto"></strong></div>
       <div class="field"><span>직접 입력 <small class="small">(입원환자 수 표에 기록이 없을 때)</small></span><input type="number" id="manualP" min="0" step="0.01"></div>
       <div class="field"><span>입원료 기준 금액 (1일) <small class="small">연도별 기준표</small></span><strong id="baseInfo"></strong></div>
       <p class="note" style="margin-top:4px">등급 가감·감산은 정액수가 환자도 이 금액(입원료 소정점수) 기준 — 2026년 1월판 903쪽 5번</p>
@@ -284,6 +319,7 @@ footer.refs li{margin:2px 0}
         <div style="font-size:.84rem;padding:4px 0" id="noticeInfo"></div>
         <label class="btn" for="noticeFile" style="font-size:.8rem;padding:4px 10px;width:max-content" title="엑셀 「통보서」 시트 또는 CSV (적용 분기, 의사 등급, 간호 등급)">통보서 파일 올리기</label>
         <input type="file" id="noticeFile" accept=".xlsx,.csv">
+        <button id="btnQReset" style="font-size:.8rem;padding:4px 10px;width:max-content" title="모든 분기의 통보서 등급·청구 중인 가산 항목·직접 입력한 환자 수를 지움">통보서·청구 항목 비우기</button>
         <label><input type="checkbox" id="chkEquip"> 방사선·검사 장비 실제 사용 가능 <small class="small">(필요인력 보상 요건)</small></label>
       </div>
       <div class="field"><span>원거리 기준</span><span><input type="number" id="setKm" min="0" step="1" style="width:70px"> km</span></div>
@@ -302,7 +338,7 @@ footer.refs li{margin:2px 0}
   </div>
   <details class="prices">
     <summary>금액 추정용 단가 (환자 1인 1일, 원)</summary>
-    <p class="note">금액 = 1일 단가 × 입원환자 수 × 적용 분기 일수. 모두 <b>추정</b>입니다. 비어 있는 단가는 "단가 입력 시 계산"으로 표시합니다. 의사·간호 등급별 입원료는 아래 3번 등급 칸에서 입력합니다.</p>
+    <p class="note">금액 = 1일 단가 × 적용 기간 입원 연인원(일별 입원환자 수 합계). 적용 기간 기록이 없으면 산정 기간 평균 × 일수로 채우고 「추정」으로 표시합니다. 비어 있는 단가는 "단가 입력 시 계산"으로 표시합니다. 의사·간호 등급별 입원료는 아래 3번 등급 칸에서 입력합니다.</p>
     <div class="pricegrid" id="priceGrid"></div>
   </details>
 </section>
@@ -337,6 +373,13 @@ footer.refs li{margin:2px 0}
 <section class="panel" id="dataSection">
   <h2><span class="n">5</span>입력 데이터</h2>
   <div class="tabs" id="tabs"></div>
+  <div class="toolbar" id="tabTools" style="margin-bottom:10px">
+    <label class="btn primary" for="tabFile" id="tabImpLbl">엑셀·CSV 가져오기</label>
+    <input type="file" id="tabFile" accept=".xlsx,.xlsm,.csv,.txt">
+    <button id="btnTpl" title="병원에 보내 채워 달라고 할 수 있는 빈 표준 양식 (엑셀)">빈 양식 내려받기</button>
+    <button id="btnTabReset" class="danger">이 탭 비우기</button>
+    <span class="small" id="tabNote">가져올 때 열 이름을 우리 항목에 맞추고, 오류를 먼저 보여 줍니다. 파일은 이 브라우저 안에서만 읽습니다.</span>
+  </div>
   <div id="tableHost"></div>
   <div class="addrow"><button id="btnAdd">+ 행 추가</button></div>
 </section>
@@ -361,6 +404,7 @@ footer.refs li{margin:2px 0}
 </footer>
 </section>
 </main>
+<div id="modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><div id="mbody"></div></div></div>
 
 <script>
 'use strict';
@@ -386,11 +430,17 @@ const dstr = t => new Date(t).toISOString().slice(0,10);
 const round2 = x => Math.round(x*100 + 1e-9)/100;          // 소수점 셋째 자리에서 반올림
 const fmt = (n,d=2) => isFinite(n) ? (Math.round(n*10**d)/10**d).toLocaleString('ko-KR',{maximumFractionDigits:d}) : '–';
 const won = n => isFinite(n) ? Math.round(n).toLocaleString('ko-KR')+'원' : '';
+// 날짜 읽기: 2026-03-01 · 2026.3.1 · 2026년 3월 1일 · 20260301 · 26.03.01 · 엑셀 날짜 숫자. 없는 날(2월 30일 등)은 빈칸
+function ymd(y,m,d){ y=+y; m=+m; d=+d; const o=new Date(Date.UTC(y,m-1,d)); return o.getUTCFullYear()===y&&o.getUTCMonth()===m-1&&o.getUTCDate()===d ? `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}` : ''; }
 function toDate(v){
   if (v==null||v==='') return '';
-  if (typeof v==='number' || /^\d+(\.\d+)?$/.test(String(v).trim())) { const n=Number(v); return (n>20000&&n<80000) ? dstr(Math.round((n-25569)*DAY)) : ''; }
-  const m=String(v).match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
-  return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : '';
+  const s=String(v).trim();
+  if (/^(19|20)\d{6}$/.test(s)) return ymd(s.slice(0,4),s.slice(4,6),s.slice(6,8));
+  if (typeof v==='number' || /^\d+(\.\d+)?$/.test(s)) { const n=Number(v); return (n>20000&&n<80000) ? dstr(Math.round((n-25569)*DAY)) : ''; }
+  let m=s.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+  if (m) return ymd(m[1],m[2],m[3]);
+  m=s.match(/^(\d{2})[-./](\d{1,2})[-./](\d{1,2})$/);
+  return m ? ymd(2000+ +m[1],m[2],m[3]) : '';
 }
 
 /* 적용 분기 → 산정 기간: 전전분기 마지막 달 15일 ~ 전분기 마지막 달 14일 */
@@ -707,6 +757,12 @@ function pgFindings(S, Q, fee){
 
 /* ===== 공개정보 (돌봄길 서버 facilities.php · 심평원 의료기관 상세정보) ===== */
 const PUB_API = 'https://care-eno.com/careapi/api/facilities.php';
+// [12] 띄어쓰기 무시 검색: 서버에는 공백 뺀 이름·원래 검색어·가장 긴 낱말로 묻고, 받은 후보를 공백 없이 비교해 거름
+const pubNorm = s => String(s==null?'':s).replace(/\s+/g,'').toLowerCase();
+function pubQueries(raw){ const q=String(raw||'').trim(), qn=pubNorm(q), toks=q.split(/\s+/).filter(t=>t.length>=2).sort((a,b)=>b.length-a.length);
+  return [...new Set([qn, ...(toks.length>1?[q.replace(/\s+/g,' '), toks[0]]:[])])].filter(x=>x.length>=2); }
+function pubFilter(items, raw){ const qn=pubNorm(raw), seen=new Set();
+  return (items||[]).filter(it=>{ if (!it||!it.name) return false; const k=it.id!=null?'i'+it.id:pubNorm(it.name)+'|'+pubNorm(it.address); if (seen.has(k)) return false; seen.add(k); return pubNorm(it.name).includes(qn)||pubNorm(it.address).includes(qn); }); }
 function pubFromRow(row){
   let d=row.data_json!=null?row.data_json:row.data; if (typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){ d={}; } } d=d||{};
   const fac=d.facility||{}, ft=d.features||{}, bb=fac.bedBreakdown||[], os=d.otherStaff||[], meal=d.meal||[];
@@ -757,6 +813,16 @@ function patientAvg(rows, Q, manual){
   const m=num(manual);
   return {P:isFinite(m)?round2(m):0, cov:0, src:isFinite(m)?'manual':'none'};
 }
+// [12] 금액 계산용: 적용 기간의 실제 입원 연인원 = 일별 입원환자 수 합계.
+// 기록이 없는 날만 산정 기간 평균(P)으로 채우고 '추정'으로 표시 (기록이 전혀 없으면 P × 적용 일수)
+function patientDays(rows, Q, P){
+  const day=new Map();
+  for (const r of rows){ const s=dval(r.start), e=dval(r.end), n=num(r.count); if (!(isFinite(s)&&isFinite(e)&&isFinite(n))) continue;
+    for (let t=Math.max(s,Q.qs); t<=Math.min(e,Q.qe); t+=DAY) day.set(t,n); }
+  let sum=0, cov=0; day.forEach(v=>{ sum+=v; cov++; });
+  const miss=Q.qdays-cov;
+  return {pd:round2(sum+(miss>0?miss*P:0)), actual:round2(sum), cov, miss, est:miss>0, src:cov===0?'avg':miss>0?'partial':'actual'};
+}
 
 function compute(S){
   const Q=quarterInfo(S.year,S.q), qs=Object.assign(defaultQS(), S.quarters[Q.key]||{}), pr=Object.assign(defaultPrices(), S.prices||{}), fee=feeOf(S,Q.y);
@@ -784,7 +850,8 @@ function compute(S){
   F.push(...card.F.filter(f=>{ if (f.rule==='card5') return inWin(dval(f.date),dval(f.dateEnd)); const t=dval(f.date); return isFinite(t)&&inWin(t,t); }));
   for (const id in card.blocks) card.blocks[id].forEach(b=>(excl[id]=excl[id]||[]).push({s:b.s,e:b.e,src:'카드 추정'}));
 
-  const pat=patientAvg(S.patientRows||[], Q, qs.manualP), P=pat.P;
+  const pat=patientAvg(S.patientRows||[], Q, qs.manualP), P=pat.P;   // 등급 판정: 산정 기간 평균
+  const pdays=patientDays(S.patientRows||[], Q, P), PD=pdays.pd;     // 금액: 적용 기간 실제 입원 연인원
   const frac=(p,decl)=>{
     const hire=dval(p.hire), de=dval(p.declEnd), q=dval(p.quit), end=decl?(isFinite(de)?de:q):q;
     let n=0, ex=0;
@@ -867,8 +934,11 @@ function compute(S){
   need.ok=need.phOK && typeOK.length>=4 && need.equip;
 
   // ===== 병원 단위 판정: 환수 위험 / 청구 누락 =====
-  const est=(unit)=>{ const u=num(unit); return isFinite(u)&&u>0&&P>0 ? Math.round(u*P*Q.qdays) : null; };
-  const estF=(unit)=>{ const u=num(unit); return isFinite(u)&&u>0&&P>0 ? `${won(u)} × 환자 ${fmt(P)}명 × ${Q.qdays}일 = ${won(Math.round(u*P*Q.qdays))}` : (P>0?'단가 입력 시 계산':'입원환자 수 입력 필요'); };
+  const pdTxt = pdays.src==='actual' ? `입원 연인원 ${fmt(PD)}일(적용 기간 실제 합계)`
+    : pdays.src==='partial' ? `입원 연인원 ${fmt(PD)}일(기록 ${pdays.cov}일 실제 ${fmt(pdays.actual)} + 기록 없는 ${pdays.miss}일 × 평균 ${fmt(P)}명, 추정)`
+    : `환자 ${fmt(P)}명 × ${Q.qdays}일(적용 기간 기록 없어 산정 기간 평균으로 추정)`;
+  const est=(unit)=>{ const u=num(unit); return isFinite(u)&&u>0&&P>0 ? Math.round(u*PD) : null; };
+  const estF=(unit)=>{ const u=num(unit); return isFinite(u)&&u>0&&P>0 ? `${won(u)} × ${pdTxt} = ${won(Math.round(u*PD))}` : (P>0?'단가 입력 시 계산':'입원환자 수 입력 필요'); };
   const noP = !(P>0);
   const H=(o)=>F.push({id:'',src:'hosp',row:-1,...o});
   const dRef=[{t:REF.B.sec},{pg:REF.B.pg},SRC_FEE,BILL], nRef=[{t:REF.C.sec},{pg:REF.C.pg},SRC_FEE,BILL];
@@ -878,9 +948,9 @@ function compute(S){
     const diff=g.declRate-g.realRate, ok=isFinite(diff)&&isFinite(base)&&base>0;
     if (g.decl===g.real && (!ok||Math.abs(diff)<1e-9)) return;
     const kind = ok&&Math.abs(diff)>1e-9 ? (diff>0?'risk':'miss') : (g.real>g.decl?'risk':'miss');
-    const amt = ok ? Math.round(Math.abs(diff)/100*base*P*Q.qdays) : null;
-    const formula = ok ? `${nm} ${g.decl}등급(${pct(g.declRate)}) → ${g.real}등급(${pct(g.realRate)}), ${fmt(Math.abs(diff),1)}% × ${won(base)} × ${fmt(P)}명 × ${Q.qdays}일 = ${won(amt)}` : '단가 입력 시 계산';
-    const calc = ok ? ` 가감률 신고 ${pct(g.declRate)} → 실제 ${pct(g.realRate)}: ${fmt(Math.abs(diff),1)}%p × ${won(base)} × 환자 ${fmt(P)}명 × ${Q.qdays}일.` : '';
+    const amt = ok ? Math.round(Math.abs(diff)/100*base*PD) : null;
+    const formula = ok ? `${nm} ${g.decl}등급(${pct(g.declRate)}) → ${g.real}등급(${pct(g.realRate)}), ${fmt(Math.abs(diff),1)}% × ${won(base)} × ${pdTxt} = ${won(amt)}` : '단가 입력 시 계산';
+    const calc = ok ? ` 가감률 신고 ${pct(g.declRate)} → 실제 ${pct(g.realRate)}: ${fmt(Math.abs(diff),1)}%p × ${won(base)} × ${pdTxt}.` : '';
     const title = g.decl===g.real ? `${nm} 등급 ${g.real}등급 동일 — ${extraTitle}` : kind==='risk' ? `${nm} 등급: 신고 ${g.decl}등급 → 실제 ${g.real}등급` : (extraTitle && rule==='nurGrade' && !qs.notice ? extraTitle : `${nm} 등급: 신고 ${g.decl}등급 → 실제 ${g.real}등급 가능 (더 받을 수 있음)`);
     H({kind,rule,title,det:`${detHead} ${kind==='risk'?'높게 청구한 입원료 차액 환수 대상.':'더 받을 수 있는 입원료.'}${calc}`,amt,formula,refs:ref});
   };
@@ -912,249 +982,15 @@ function compute(S){
   // 금액 항목마다 적용 연도·적용 단가 표시 (원 단위로 정해진 가산은 단가를 곱하지 않음)
   const WON_RULES=['nurRatio','needStaff','dietY','dietC'];
   F.forEach(f=>{ if ((f.src==='hosp'||f.src==='pt'||f.src==='pg') && f.amt!=null){ f.feeYear=fee.year; f.feeUnit=WON_RULES.includes(f.rule)?'원 단위(단가 미적용)':`${fee.unit}원/점`; } });
-  return {Q, qs, pr, fee, P, pat, doc, nur, diet, need, rnOK, F:groupRuns(F,S), rawCount:F.length, rows, excl, blocks, cardBlocks:card.blocks, byId, ipInfo:ip.info, pgRows:pg.rows};
+  // 환자 수 기반 금액(등급 차액·가산): 적용 기간 기록이 모자라 평균으로 채웠으면 '추정' 표시
+  const PD_RULES=['docGrade','nurGrade','nurRatio','needStaff','dietY','dietC'];
+  F.forEach(f=>{ if (f.src==='hosp'&&PD_RULES.includes(f.rule)&&f.amt!=null){ f.pdSrc=pdays.src; f.pdEst=pdays.est; } });
+  return {Q, qs, pr, fee, P, pat, pdays, doc, nur, diet, need, rnOK, F:groupRuns(F,S), rawCount:F.length, rows, excl, blocks, cardBlocks:card.blocks, byId, ipInfo:ip.info, pgRows:pg.rows};
 }
 /* ===================== ENGINE END ===================== */
 
-/* ===================== GENERATOR START (가상 요양병원 150병상 · 2022~2026년 · 정답표) =====================
-   실제 인물·병원 정보 없음. 이름은 무작위 조합 + "(가상)". 같은 시드면 언제나 같은 데이터가 나옵니다.
-   정답표는 판정 엔진과 별도로, 생성기가 직접 심은 사례와 자체 인력 모델로 계산합니다. */
-function genSample(){
-  let sd=20260101>>>0;
-  const rnd=()=>{ sd=(sd+0x6D2B79F5)>>>0; let t=sd; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
-  const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)), pick=a=>a[Math.floor(rnd()*a.length)], chance=p=>rnd()<p;
-  const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-  const D=dval, add=(t,n)=>t+n*DAY, START=D('2022-01-01'), END=D('2026-12-31'), INF=Infinity;
-  const SUR='김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나엄원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예경봉'.split('');
-  const used=new Set(); const vname=()=>{ for(;;){ const n=pick(SUR)+pick(['가','나','다','라','마','바','사','아','자','하','도','소'])+pick(['온','린','솔','윤','결','담','별','빛','슬','율','하','안'])+'(가상)'; if(!used.has(n)){ used.add(n); return n; } } };
-  const answer=[]; let caseNo=0;
-  const EXPECT=(o)=>answer.push({no:o.planted?++caseNo:'',...o});
-
-  // ---------- 직원 + 인력 모델 ----------
-  const staff=[], MOD=[];
-  const S0=(id,job,o)=>({id,name:vname(),job,spec:'N',type:'상근',emp:'정규직',contract:'',role:'',hours:40,days:5,declPlace:'',realPlace:'',hire:'',quit:'',declEnd:'',license:'Y',...o});
-  const ADD=(p,m)=>{ staff.push(p); const q=D(p.quit), de=D(p.declEnd); MOD.push({id:p.id,p,excl:[],hireT:D(p.hire),realTo:isFinite(q)?q:INF,declTo:isFinite(de)?de:(isFinite(q)?q:INF),...m}); return p; };
-  const DOC=(id,spec,hire,quit,o={},m={})=>ADD(S0(id,'의사',{spec:spec?'Y':'N',hire,quit,declPlace:'병동',realPlace:'병동',...o}),{cat:'doc',spec:!!spec,declW:o.type==='비상근'?0.5:1,declFull:o.type!=='비상근',realW:1,...m});
-  const NUR=(id,job,hire,quit,o={},m={})=>{ const p=S0(id,job,{hire,quit,declPlace:'병동',realPlace:'병동',...o}); const dw=String(p.declPlace).includes('병동')?(p.type==='비상근'?hourConv(+p.hours):1):0; return ADD(p,{cat:job==='간호사'?'rn':'aide',declW:dw,realW:1,...m}); };
-  const OTH=(id,job,hire,quit,o={},m={})=>ADD(S0(id,job,{hire,quit,...o}),{cat:'none',...m});
-  const yd=(y,a=0,b=364)=>dstr(D(y+'-01-01')+ri(a,b)*DAY);
-
-  // 의사 (의사 등급 1~2등급 사이를 오가도록 전문의·부재를 배치)
-  DOC('DR01',1,'2019-03-04','');
-  DOC('DR02',1,'2020-01-02','2025-01-31');
-  DOC('DR03',1,'2021-05-03','');
-  DOC('DR04',1,'2018-09-03','');
-  DOC('DR05',0,'2020-06-01','2023-08-31');
-  DOC('DR06',0,'2023-09-01','');
-  DOC('DR07',0,'2025-02-03','');
-  DOC('DR11',0,'2025-03-03','');
-  DOC('DR08',0,'2024-01-02','2025-12-31',{hours:16,days:2},{realW:0,plant:'상근 신고 근무시간 미달'});
-  DOC('DR09',0,'2022-03-02','2023-06-30',{type:'비상근',hours:16,days:2},{realW:0,plant:'시간제 요건 미달'});
-  DOC('DR10',0,'2026-04-01','2026-05-31',{emp:'기간제·계약직',contract:2},{realW:0,plant:'3개월 미만 계약'});
-
-  // 간호사 · 간호조무사
-  let rnSeq=0; const rnId=()=>'N'+String(++rnSeq).padStart(3,'0');
-  const ward=[]; for (let i=0;i<26;i++) ward.push(NUR(rnId(),'간호사',dstr(D('2014-01-06')+ri(0,2900)*DAY),''));
-  const protect=new Set(ward.slice(0,7).map(p=>p.id));          // N001~N005 수간호사·카드 사용자, N006 병가, N007 해외 출국
-  const aides=[]; for (let i=1;i<=12;i++) aides.push(NUR('A'+String(i).padStart(3,'0'),'간호조무사',dstr(D('2016-01-04')+ri(0,2100)*DAY),''));
-  NUR('NP1','간호사','2020-04-01','',{type:'비상근',hours:32,days:4},{realW:0.8});
-  NUR('NP2','간호사','2021-07-01','',{type:'비상근',hours:32,days:4},{realW:0.8});
-  NUR('NO1','간호사','2017-03-02','',{declPlace:'외래',realPlace:'외래'},{realW:0});
-  NUR('NO2','간호사','2019-08-01','',{declPlace:'외래',realPlace:'외래'},{realW:0});
-  NUR('NW1','간호사','2021-03-02','',{realPlace:'외래'},{realW:0,plant:'병동 신고·실제 외래'});
-  NUR('NS1','간호사','2012-03-05','',{role:'간호감독'},{realW:0,plant:'간호감독 전담 신고'});
-  NUR('NQ1','간호사','2019-05-01','2023-03-31',{declEnd:'2023-06-30'},{plant:'퇴사 후 근무 신고'});
-  NUR('NM1','간호사','2018-02-01','');
-  NUR('NR1','간호사','2022-09-01','2023-05-31',{role:'출산휴가 대체'});
-  NUR('NM2','간호사','2020-05-04','');
-  NUR('NR2','간호사','2026-03-02','2026-05-30',{role:'출산휴가 대체'});
-  // 2024년 대량 퇴사 → 2024년 3분기 간호 등급 하락 (통보서는 그대로)
-  const massQuit=shuffle(ward.filter(p=>!protect.has(p.id))).slice(0,12);
-  massQuit.forEach(p=>{ p.quit='2024-03-31'; const m=MOD.find(x=>x.id===p.id); m.realTo=m.declTo=D('2024-03-31'); NUR(rnId(),'간호사','2024-07-01',''); });
-  // 해마다 3명 퇴사·충원
-  for (let y=2022;y<=2026;y++) for (let k=0;k<3;k++){
-    const cand=MOD.filter(m=>m.cat==='rn'&&!protect.has(m.id)&&!m.p.quit&&m.p.role===''&&m.p.type==='상근'&&String(m.p.realPlace)==='병동'&&!['NW1','NS1','NM1','NM2'].includes(m.id)&&m.hireT<D(y+'-01-01'));
-    const m=pick(cand); const q=D(y+'-02-01')+ri(0,300)*DAY; if (y===2024 && q>=D('2024-03-01') && q<=D('2024-07-31')) continue;
-    m.p.quit=dstr(q); m.realTo=m.declTo=q; const h=add(q,ri(7,30)); if (h<=END) NUR(rnId(),'간호사',dstr(h),'');
-  }
-
-  // 약사 · 필요인력 직종 · 영양사 · 조리사 · 기타
-  OTH('PH1','약사','2017-03-02','',{declPlace:'약제실',realPlace:'약제실'},{cat:'ph',ok:true});
-  OTH('RT1','방사선사','2018-04-02','',{declPlace:'영상실',realPlace:'영상실'},{cat:'need',ok:true});
-  OTH('LT1','임상병리사','2019-01-07','',{declPlace:'검사실',realPlace:'검사실'},{cat:'need',ok:true});
-  OTH('PT01','물리치료사','2018-06-01','',{declPlace:'물리치료실',realPlace:'물리치료실'},{cat:'need',ok:true});
-  OTH('PT02','물리치료사','2023-01-02','2024-12-31',{hours:30,declPlace:'물리치료실',realPlace:'물리치료실'},{cat:'need',ok:false,plant:'상근 신고 근무시간 미달'});
-  OTH('MR1','의무기록사','2016-02-01','2023-05-31',{declPlace:'의무기록실',realPlace:'의무기록실'},{cat:'need',ok:true});
-  OTH('MR2','의무기록사','2023-10-04','',{declPlace:'의무기록실',realPlace:'의무기록실'},{cat:'need',ok:true});
-  OTH('SW1','사회복지사','2020-03-02','',{type:'비상근',hours:20,days:3,declPlace:'원무',realPlace:'원무'},{cat:'need',ok:false});
-  OTH('DT1','영양사','2017-05-01','',{declPlace:'급식',realPlace:'급식'},{cat:'dietY',realW:1});
-  OTH('DT2','영양사','2020-09-01','',{declPlace:'급식',realPlace:'급식'},{cat:'dietY',realW:1});
-  OTH('CK1','조리사','2016-04-04','',{declPlace:'급식',realPlace:'급식'},{cat:'dietC',realW:1});
-  OTH('CK2','조리사','2019-11-04','',{declPlace:'급식',realPlace:'급식'},{cat:'dietC',realW:1});
-  OTH('CK3','조리사','2024-01-02','',{emp:'위탁업체',declPlace:'급식',realPlace:'급식'},{cat:'dietC',realW:0,plant:'위탁 조리사'});
-  OTH('CK4','조리사','2022-01-03','2023-12-29',{license:'N',declPlace:'급식',realPlace:'급식'},{cat:'dietC',realW:0,plant:'면허 미확인'});
-  OTH('AD1','기타','2015-03-02','',{declPlace:'원무',realPlace:'원무'});
-  const MOD_BY={}; MOD.forEach(m=>MOD_BY[m.id]=m);
-
-  // ---------- 부재기록 ----------
-  const absences=[], absBy={};
-  const addAbs=(id,s,e,reason)=>{ absences.push({id,start:dstr(s),end:dstr(e),reason}); (absBy[id]=absBy[id]||[]).push([s,e]); };
-  const freeAbs=(id,s,e)=>!(absBy[id]||[]).some(([a,b])=>s<=b+2*DAY&&e>=a-2*DAY);
-  const absOn=(id,t)=>(absBy[id]||[]).some(([a,b])=>t>=a&&t<=b);
-  addAbs('NM1',D('2022-09-01'),D('2022-11-29'),'출산휴가'); addAbs('NM1',D('2022-11-30'),D('2023-05-31'),'육아휴직');
-  addAbs('N006',D('2023-10-10'),D('2023-10-29'),'병가');
-  addAbs('A003',D('2024-11-01'),D('2024-11-30'),'타 병원 입원');
-  addAbs('PT01',D('2025-08-04'),D('2025-08-13'),'연차'); addAbs('PT01',D('2025-08-14'),D('2025-08-21'),'병가');
-  addAbs('DR03',D('2025-02-01'),D('2025-06-10'),'병가(장기)');
-  addAbs('NM2',D('2026-03-02'),D('2026-05-30'),'출산휴가');
-  for (const p of staff){
-    const h=Math.max(D(p.hire),START), q=Math.min(isFinite(D(p.quit))?D(p.quit):INF,END);
-    for (let y=2022;y<=2026;y++) for (let k=ri(2,4);k>0;k--) for (let tr=0;tr<10;tr++){
-      const sick=chance(0.25), len=sick?ri(1,6):ri(1,5), s=D(y+'-01-01')+ri(0,360)*DAY, e=add(s,len-1);
-      if (s<h||e>q||!freeAbs(p.id,s,e)) continue; addAbs(p.id,s,e,sick?'병가':'연차'); break;
-    }
-  }
-  // 모델: 16일 이상 연속 부재(1일 이내로 이어진 기록 합침)
-  const longAbs=[];
-  for (const id in absBy){ const L=absBy[id].slice().sort((a,b)=>a[0]-b[0]), mg=[]; for (const [s,e] of L){ const z=mg[mg.length-1]; if (z&&s<=z[1]+DAY) z[1]=Math.max(z[1],e); else mg.push([s,e]); }
-    mg.forEach(([s,e])=>{ const n=Math.round((e-s)/DAY)+1; if (n>=16){ MOD_BY[id].excl.push([s,e]); longAbs.push({id,s,e,n}); } }); }
-
-  // ---------- 법인카드 ----------
-  const cards=[]; const NORMAL_CAT=['음식점','마트','주유','문구','약국','교통','카페','서점','의료소모품'];
-  const holders=['DR01','DR02','DR03','DR04','DR06','DR07','N001','N002','N003','N004','N005','N007','NQ1','PH1','AD1','RT1','LT1'];
-  for (const id of holders){ const p=staff.find(x=>x.id===id); const a=Math.max(D(p.hire),START), b=Math.min(isFinite(D(p.quit))?D(p.quit):INF,END);
-    const n=Math.round((b-a)/DAY/7*1.45); for (let i=0;i<n;i++){ const t=a+ri(0,Math.round((b-a)/DAY))*DAY;
-      cards.push({date:dstr(t),id,merchant:'가맹점 '+ri(100,999)+'(가상)',category:pick(NORMAL_CAT),km:ri(5,250)/10,overseas:'N',duringWork:chance(0.55)?'Y':'N',amount:ri(5,150)*1000}); } }
-  const CARD=(date,id,merchant,category,km,overseas,duringWork,amount)=>cards.push({date,id,merchant,category,km,overseas,duringWork,amount});
-  CARD('2022-05-12','DR04','OO컨트리클럽(가상)','골프장',85,'N','Y',320000);
-  CARD('2023-02-10','DR01','해외 호텔(가상)','숙박','','Y','Y',450000);
-  for (let t=D('2024-08-05'),k=0;t<=D('2024-08-22');t+=DAY,k++) CARD(dstr(t),'N007',['해외 식당(가상)','해외 마트(가상)','해외 교통(가상)'][k%3],['음식점','마트','교통'][k%3],'','Y',k%7<5?'Y':'N',20000+(k%4)*9000);
-  let c4=D('2025-06-03'); while (absOn('DR06',c4)) c4=add(c4,1);
-  CARD(dstr(c4),'DR06','OO한정식(가상)','음식점',90,'N','Y',180000); CARD(dstr(c4),'DR06','OO카페(가상)','카페',95,'N','N',24000);
-  CARD('2023-04-15','NQ1','OO마트(가상)','마트',4,'N','N',61000);
-  CARD('2026-02-14','DR07','OO리조트(가상)','리조트',140,'N','N',290000);
-  CARD('2026-09-09','N001','OO주유소(가상)','주유',45,'N','Y',72000);
-  cards.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  MOD_BY['N007'].excl.push([D('2024-08-05'),D('2024-08-22')]);   // 카드 규칙 5: 연속 부재 추정 기간도 인력에서 제외
-
-  // ---------- 환자 (입원·재입원·병실·환자군) ----------
-  const losDraw=()=>{ const r=rnd(); return r<0.45?ri(20,120):r<0.85?ri(121,320):ri(321,800); };
-  const stays=[]; let pidSeq=0; const newPid=()=>'P'+String(++pidSeq).padStart(5,'0');
-  const mkStay=(pid,admit,los)=>{ const dch=admit+los*DAY; const s={pid,admit,dch:dch>END?NaN:dch,room:chance(0.09)?10:pick([4,6])}; stays.push(s); return s; };
-  for (let i=0;i<138;i++){ const los=losDraw(); mkStay(newPid(), START-ri(1,los-1)*DAY, los); }
-  const readmit=new Map(); const census=new Map();
-  for (let t=START;t<=END;t+=DAY){
-    let cnt=stays.filter(s=>s.admit<=t&&(!isFinite(s.dch)||s.dch>t)).length;
-    const due=readmit.get(t)||[]; readmit.delete(t);
-    for (const pid of due){ if (cnt<150){ mkStay(pid,t,losDraw()); cnt++; } else { const n=add(t,1); readmit.set(n,[...(readmit.get(n)||[]),pid]); } }
-    if (cnt<150 && chance(0.74)){ mkStay(newPid(),t,losDraw()); cnt++; }
-    census.set(t,cnt);
-    for (const s of stays) if (s.dch===t && !s.rs){ s.rs=1; if (chance(0.2)){ const g=ri(10,150), n=add(t,g); if (n<=END) readmit.set(n,[...(readmit.get(n)||[]),s.pid]); } }
-  }
-  // 재입원 합산 (모델)
-  const byPid={}; stays.forEach(s=>(byPid[s.pid]=byPid[s.pid]||[]).push(s));
-  for (const pid in byPid){ const L=byPid[pid].sort((a,b)=>a.admit-b.admit); let pe=NaN,pp=0,pl=0;
-    L.forEach(s=>{ s.gap=isFinite(pe)?Math.round((s.admit-pe)/DAY):INF; s.reqPrior=s.gap<=90?pp+pl:0; s.len=isFinite(s.dch)?Math.round((s.dch-s.admit)/DAY):NaN; s.prevLen=pl; pe=s.dch; pp=s.reqPrior; pl=isFinite(s.len)?s.len:0; s.prior=s.reqPrior; s.stayCut='Y'; s.roomCut=s.room>=9?'Y':'N'; }); }
-  // 환자군: 진짜 환자군과 그 근거가 되는 조건 하나만 입력
-  const GW=[0.05,0.25,0.35,0.15,0.20];
-  const CRIT={
-    0:[s=>({adl:ri(11,20),top:'Y'})],
-    1:[s=>({neuro:'Y',adl:ri(18,24)}),s=>({ulcerStage:ri(3,4),ulcerTx:ri(2,3)}),s=>({feverDays:ri(3,6),feverSx:'Y',feverTest:'Y'}),s=>({burn:ri(2,3)}),s=>({painScale:'NRS',painScore:ri(7,9),painTx:'Y'}),s=>({tubeDays:ri(7,60),tubeCal:ri(51,90)}),s=>({trach:'Y'}),s=>({dmFoot:'Y',adl:ri(9,20)}),s=>({o2Sat:ri(82,90),o2Days:ri(7,30)})],
-    2:[s=>({neuro:'Y',adl:ri(11,17)}),s=>({ulcerStage:2,ulcerTx:2}),s=>({dm:'Y',glucose:ri(3,5),insulin:ri(2,4)}),s=>({painScale:'VAS',painScore:ri(4,6),painTx:'Y'}),s=>({ivDays:ri(3,14)}),s=>({steam:'Y'}),s=>({wound:'Y'}),s=>({ostomyCare:'Y',ostomyDate:dstr(s.admit-ri(10,60)*DAY)}),s=>({voidTrain:'Y',voidLog:ri(7,30)}),s=>({dementia:'Y',bpsdMid:'Y',bpsdWeek:ri(2,5),bpsdDrug:'Y'})],
-    3:[s=>({dementia:'Y',bpsdMild:'Y',bpsdWeek:ri(2,4),bpsdDrug:'Y'}),s=>({ostomyCare:'Y',ostomyDate:dstr(s.admit-ri(200,400)*DAY)}),s=>({adl:ri(6,15),rehabDays:ri(2,5)})],
-    4:[s=>({adl:ri(0,5)})]};
-  const RECKEY=f=>f.top?'top':f.neuro?'adl':f.ulcerStage?'ulcer':f.feverDays?'fever':f.burn?'burn':f.painScore?'pain':f.tubeDays?'tube':f.trach?'trach':f.dmFoot?'dmFoot':f.o2Sat?'o2':f.glucose?'glucose':f.ivDays?'iv':f.steam?'steam':f.wound?'wound':f.ostomyCare?'ostomy':f.voidTrain?'void':f.dementia?'bpsd':f.rehabDays?'rehab':null;
-  stays.forEach(s=>{ let r=rnd(), g=0; while (g<4 && r>=GW[g]){ r-=GW[g]; g++; } s.truth=g; const f=pick(CRIT[g])(s); if (f.adl==null) f.adl=ri(0,28); s.fields=f; s.claim=g; s.docd=g; });
-  // ---------- 환자 사례 심기 ----------
-  const inData=s=>s.admit<=END && (!isFinite(s.dch)||s.dch>START);
-  const daysAt=(s,n)=>s.reqPrior+Math.round(((isFinite(s.dch)?Math.min(s.dch-DAY,END):END)-s.admit)/DAY)+1>=n;   // 데이터 기간 안에 누적 n일을 넘는가
-  const cand=fn=>shuffle(stays.filter(s=>inData(s)&&!s.plant&&fn(s)));
-  cand(s=>daysAt(s,200)&&(!isFinite(s.dch)||s.dch>add(START,60))&&s.admit>D('2021-03-01')).slice(0,10).forEach(s=>{ s.stayCut='N'; s.plant='입원기간 감산 미적용'; });
-  cand(s=>s.reqPrior>0&&daysAt(s,200)).slice(0,8).forEach(s=>{ s.prior=0; s.plant='재입원 합산 누락'; });
-  cand(s=>isFinite(s.gap)&&s.gap>90&&s.prevLen>0&&s.prevLen+(isFinite(s.len)?s.len:400)>=200).slice(0,3).forEach(s=>{ s.prior=s.prevLen; s.plant='입원기간 감산 과다(90일 초과 재입원 합산)'; });
-  cand(s=>s.room>=9).slice(0,10).forEach(s=>{ s.roomCut='N'; s.plant='9인실 감산 누락'; });
-  cand(s=>s.truth>=1).slice(0,15).forEach(s=>{ s.claim=s.truth-1; s.plant='환자군 과다 분류'; });
-  cand(s=>s.truth<=3).slice(0,10).forEach(s=>{ s.claim=s.truth+1; s.plant='환자군 과소 분류'; });
-  cand(s=>s.truth>=1&&s.truth<=3).slice(0,10).forEach(s=>{ const k=RECKEY(s.fields); s.fields['r_'+k]='N'; s.docd=4; s.plant='기록 미비'; });
-  cand(s=>s.truth===2&&!s.fields.neuro).slice(0,6).forEach(s=>{ Object.assign(s.fields,{adl:ri(9,15),adlAct:'Y',actPerDay:3,actMin:20,actRec:'Y'}); s.plant='ADL 활동 가산 요건 미충족'; });
-
-  const inpatients=[], pgroups=[];
-  stays.sort((a,b)=>a.pid<b.pid?-1:a.pid>b.pid?1:a.admit-b.admit).forEach(s=>{
-    inpatients.push({pid:s.pid,group:PG_ORDER[s.claim],admit:dstr(s.admit),discharge:isFinite(s.dch)?dstr(s.dch):'',prior:s.prior,stayCut:s.stayCut,room:s.room,roomCut:s.roomCut,memo:s.plant?'심은 사례: '+s.plant:''});
-    pgroups.push({pid:s.pid,from:dstr(s.admit),to:isFinite(s.dch)?dstr(s.dch-DAY):'',claim:PG_ORDER[s.claim],...s.fields,memo:s.plant&&/환자군|기록|ADL/.test(s.plant)?'심은 사례: '+s.plant:''});
-  });
-  const patientRows=[]; for (let t=START;t<=END;t+=DAY) patientRows.push({start:dstr(t),end:dstr(t),count:census.get(t),memo:''});
-
-  // ---------- 분기별 모델 계산 (통보서·청구 계획·정답) ----------
-  const pr=defaultPrices(), QS=[]; for (let y=2022;y<=2026;y++) for (let q=1;q<=4;q++) QS.push(quarterInfo(y,q));
-  const Pof=Q=>{ let s=0,n=0; for (let t=Q.ps;t<=Q.pe;t+=DAY) if (census.has(t)){ s+=census.get(t); n++; } return n?round2(s/n):0; };
-  const days=(Q,a,b,ex)=>{ let n=0; for (let t=Math.max(Q.ps,a);t<=Math.min(Q.pe,b);t+=DAY){ if (ex&&ex.some(([x,y])=>t>=x&&t<=y)) continue; n++; } return n; };
-  const model=Q=>{
-    const P=Pof(Q), fd=m=>days(Q,m.hireT,m.declTo)/Q.pdays, fr=m=>days(Q,m.hireT,m.realTo,m.excl)/Q.pdays;
-    let dN=0,dS=0,dF=0,rN=0,rS=0,rF=0,nD=0,nR=0,nRN=0,nDRN=0,dy=0,dc=0,ph=0; const ty={};
-    for (const m of MOD){ const a=m.cat==='doc'||m.cat==='rn'||m.cat==='aide'?fd(m):0, b=fr(m);
-      if (m.cat==='doc'){ dN+=m.declW*a; rN+=m.realW*b; if(m.spec){ dS+=m.declW*a; rS+=m.realW*b; } if(m.declFull) dF+=a; if(m.realW===1) rF+=b; }
-      if (m.cat==='rn'||m.cat==='aide'){ nD+=m.declW*a; nR+=m.realW*b; if(m.cat==='rn'){ nRN+=m.realW*b; nDRN+=m.declW*a; } }
-      if (m.cat==='dietY') dy+=m.realW*b; if (m.cat==='dietC') dc+=m.realW*b;
-      if (m.cat==='ph'&&m.ok) ph+=b; if (m.cat==='need'&&m.ok) ty[m.p.job]=(ty[m.p.job]||0)+b; }
-    const r=x=>round2(x), cap=(g,n,f)=>g<=2&&!(Math.round(n)>=2&&Math.round(f)>=1)?3:g;
-    const doc={dN:r(dN),dS:r(dS),rN:r(rN),rS:r(rS)}; doc.calc=cap(gradeDoc(P,doc.dN,doc.dS),doc.dN,r(dF)); doc.real=cap(gradeDoc(P,doc.rN,doc.rS),doc.rN,r(rF));
-    const nur={dN:r(nD),rN:r(nR),rRN:r(nRN),dRN:r(nDRN)}; nur.calc=gradeNur(P,nur.dN); nur.real=gradeNur(P,nur.rN); nur.share=nur.rN>0?nur.rRN/nur.rN:0;
-    return {Q,P,doc,nur,diet:{y:r(dy),c:r(dc)},phOK:r(ph)>=1,types:Object.keys(ty).filter(k=>r(ty[k])>=1)};
-  };
-  const quarters={}, M1=QS.map(model);
-  M1.forEach((m,i)=>{ const k=m.Q.key; quarters[k]={...defaultQS(),docDecl:String(m.doc.calc),nurDecl:String(m.nur.calc),cNurse:m.Q.key>='2023Q1',cNeed:!(k==='2026Q3'||k==='2026Q4'),cDietY:true,cDietC:k!=='2025Q1'}; });
-  const PLANT_Q={};
-  quarters['2022Q4'].docDecl='2'; PLANT_Q['2022Q4.doc']='등급을 낮게 신고(통보서 의사 2등급)';
-  quarters['2023Q2'].nurDecl=String(Math.min(6,M1[QS.findIndex(q=>q.key==='2023Q2')].nur.calc+1)); PLANT_Q['2023Q2.nur']='등급을 낮게 신고(통보서 간호 한 등급 낮춤)';
-  quarters['2024Q3'].nurDecl=String(M1[QS.findIndex(q=>q.key==='2024Q2')].nur.calc); PLANT_Q['2024Q3.nur']='등급 하락 분기(대량 퇴사 후 통보서 그대로)';
-
-  // ---------- 정답표 ----------
-  const rate=(t,g)=>pr[t][g-1];
-  for (const m of M1){ const fee=feeOf(null,m.Q.y), base=fee.base, Q=m.Q, k=Q.key, qs=quarters[k], P=m.P, noP=!(P>0), hk=r=>({key:r+'|병원|'+k,target:'병원 전체',period:`${dstr(Q.qs)} ~ ${dstr(Q.qe)}`,quarter:k});
-    if (noP) EXPECT({type:'입원환자 수 없음',rule:'noPatients',kind:'warn',amount:null,...hk('noPatients'),planted:'',note:'산정 기간 입원환자 수 없음(데이터 2022-01-01부터)'});
-    if (noP) continue;
-    if (+qs.docDecl!==m.doc.calc) EXPECT({type:'통보서와 직원명부 불일치',rule:'noticeMismatch',kind:'warn',amount:null,...hk('noticeMismatch.doc'),planted:PLANT_Q[k+'.doc']||'',note:`의사 통보서 ${qs.docDecl} / 직원명부 ${m.doc.calc}`});
-    if (+qs.nurDecl!==m.nur.calc) EXPECT({type:'통보서와 직원명부 불일치',rule:'noticeMismatch',kind:'warn',amount:null,...hk('noticeMismatch.nur'),planted:PLANT_Q[k+'.nur']||'',note:`간호 통보서 ${qs.nurDecl} / 직원명부 ${m.nur.calc}`});
-    [['docGrade','doc','의사'],['nurGrade','nur','간호']].forEach(([rule,t,nm])=>{ const decl=+(t==='doc'?qs.docDecl:qs.nurDecl), real=m[t].real, diff=rate(t,decl)-rate(t,real);
-      if (decl===real&&diff===0) return; const kind=diff>0?'risk':'miss';
-      EXPECT({type:kind==='risk'?'등급 하락(신고보다 실제 낮음)':'등급을 낮게 신고(청구 누락)',rule,kind,amount:Math.round(Math.abs(diff)/100*base*P*Q.qdays),...hk(rule),planted:PLANT_Q[k+'.'+t]||'',note:`${nm} ${decl}→${real}등급, 환자 ${P}`}); });
-    const rnOK=m.nur.real<=5&&m.nur.share>=2/3, needOK=m.phOK&&m.types.length>=4&&qs.equip;
-    const bon=(rule,ok,cl,unit,nm)=>{ if (cl&&!ok) EXPECT({type:'가산 요건 미충족 청구',rule,kind:'risk',amount:unit==null?null:Math.round(unit*P*Q.qdays),...hk(rule),planted:'',note:nm}); if (!cl&&ok) EXPECT({type:'가산 요건 충족인데 미청구',rule,kind:'miss',amount:unit==null?null:Math.round(unit*P*Q.qdays),...hk(rule),planted:'',note:nm}); };
-    bon('nurRatio',rnOK,qs.cNurse,fee.nurse,`간호사 비율 ${(m.nur.share*100).toFixed(1)}%, 실제 ${m.nur.real}등급`);
-    bon('needStaff',needOK,qs.cNeed,fee.need,`상근 직종 ${m.types.length}개`);
-    bon('dietY',m.diet.y>=2,qs.cDietY,null,`영양사 ${m.diet.y}명`); bon('dietC',m.diet.c>=2,qs.cDietC,null,`조리사 ${m.diet.c}명`);
-  }
-  // 직원 상시 항목 (재직 기간이 2022~2026 분기 창에 걸치는 직원)
-  const RULE_OF={'상근 신고 근무시간 미달':'fulltime','시간제 요건 미달':'parttime','3개월 미만 계약':'contract','병동 신고·실제 외래':'ward','간호감독 전담 신고':'nurseRole','위탁 조리사':'dietOut','면허 미확인':'license'};
-  MOD.filter(m=>m.plant&&RULE_OF[m.plant]).forEach(m=>EXPECT({type:m.plant,rule:RULE_OF[m.plant],kind:'risk',amount:null,key:`${RULE_OF[m.plant]}|${m.id}`,target:`${m.p.name} (${m.id})`,period:`${m.p.hire} ~ ${m.p.quit||'재직'}`,quarter:'상시',planted:m.plant,note:''}));
-  EXPECT({type:'퇴사 후 근무 신고',rule:'quit',kind:'risk',amount:null,key:'quit|NQ1|2023-03-31',target:'NQ1',period:'2023-04-01 ~ 2023-06-30',quarter:'',planted:'퇴사 후 근무 신고',note:'퇴사 2023-03-31, 신고 종료 2023-06-30'});
-  longAbs.forEach(a=>EXPECT({type:'16일 이상 연속 부재',rule:'absence',kind:'risk',amount:null,key:`absence|${a.id}|${dstr(a.s)}`,target:a.id,period:`${dstr(a.s)} ~ ${dstr(a.e)}`,quarter:'',planted:'16일 이상 연속 부재',note:`${a.n}일`}));
-  const CE=(rule,id,date,kind,type,note)=>EXPECT({type,rule,kind,amount:null,key:`${rule}|${id}|${date}`,target:id,period:date,quarter:'',planted:type,note});
-  CE('card1','DR04','2022-05-12','risk','원거리 결제','골프장 85km 근무시간 중'); CE('card2','DR04','2022-05-12','risk','골프·리조트 결제','골프장');
-  CE('card3','DR01','2023-02-10','risk','해외 결제','해외 호텔');
-  CE('card3','N007','2024-08-05','risk','해외 결제','18일 연속 → 기간 1건'); CE('card5','N007','2024-08-05','risk','연속 부재 추정','카드 18일 연속 → 인력 제외');
-  CE('card1','DR06',dstr(c4),'risk','원거리 결제','90km 근무시간 중'); CE('card4','DR06',dstr(c4),'risk','부재 의심','휴가 없는 날 원거리 2건');
-  CE('card6','NQ1','2023-04-15','risk','퇴사 후 카드 사용','퇴사 2023-03-31 이후');
-  CE('card2','DR07','2026-02-14','warn','골프·리조트 결제','리조트, 근무시간 외(주의)');
-  CE('card1','N001','2026-09-09','risk','원거리 결제','45km 근무시간 중');
-  // 환자: 분기별로 입원기간 감산·9인실·환자군 (모든 환자를 모델로 계산 → 심은 사례만 나와야 함)
-  for (const Q of QS){ const fee=feeOf(null,Q.y), base=fee.base, PRICE=fee.groups; for (const s of stays){ const from=Math.max(s.admit,Q.qs), to=Math.min(isFinite(s.dch)?s.dch-DAY:Q.qe,Q.qe); if (to<from) continue;
-      let under=0,over=0,n=0; for (let t=from;t<=to;t+=DAY){ const kk=Math.round((t-s.admit)/DAY)+1, req=stayTier(s.reqPrior+kk), cl=s.stayCut==='Y'?stayTier(s.prior+kk):0; n++; if(req>cl) under+=req-cl; else if(cl>req) over+=cl-req; }
-      const pk=(rule)=>({key:`${rule}|PT:${s.pid}|${dstr(s.admit)}|${Q.key}`,target:s.pid,period:`${dstr(from)} ~ ${dstr(to)}`,quarter:Q.key,planted:s.plant||''});
-      if (under>0) EXPECT({type:s.stayCut==='N'?'입원기간 감산 미적용':'재입원 합산 누락',rule:'stayCut',kind:'risk',amount:Math.round(under*base/100),...pk('stayCut'),note:`${under}%·일`});
-      if (over>0) EXPECT({type:'입원기간 감산 과다',rule:'stayOver',kind:'miss',amount:Math.round(over*base/100),...pk('stayOver'),note:`${over}%·일`});
-      if (s.room>=9&&s.roomCut!=='Y') EXPECT({type:'9인실 감산 누락',rule:'roomCut',kind:'risk',amount:Math.round(30*n*base/100),...pk('roomCut'),note:`${n}일`});
-      const pf=Math.max(s.admit,Q.qs), pt=Math.min(isFinite(s.dch)?s.dch-DAY:Q.qe,Q.qe), pd=Math.round((pt-pf)/DAY)+1, pr2=g=>PRICE[PG_ORDER[g]];
-      const pq=(rule)=>({key:`${rule}|PT:${s.pid}|${dstr(s.admit)}|${Q.key}`,target:s.pid,period:`${dstr(pf)} ~ ${dstr(pt)}`,quarter:Q.key,planted:s.plant||''});
-      if (s.claim<s.truth) EXPECT({type:'환자군 과다 분류',rule:'pgDown',kind:'risk',amount:(pr2(s.claim)-pr2(s.truth))*pd,...pq('pgDown'),note:`${PG_ORDER[s.claim]}→${PG_ORDER[s.truth]}`});
-      if (s.claim>s.truth) EXPECT({type:'환자군 과소 분류',rule:'pgUp',kind:'miss',amount:(pr2(s.truth)-pr2(s.claim))*pd,...pq('pgUp'),note:`${PG_ORDER[s.claim]}→${PG_ORDER[s.truth]}`});
-      if (s.docd>s.truth) EXPECT({type:'기록 미비',rule:'pgRec',kind:'warn',amount:s.claim<s.docd?(pr2(s.claim)-pr2(s.docd))*pd:null,...pq('pgRec'),note:'기록 보완 안 하면 환수 가능'});
-      if (s.fields.adlAct==='Y') EXPECT({type:'ADL 활동 가산 요건 미충족',rule:'adlAct',kind:'risk',amount:Math.round(fee.adlPt*fee.unit*pd),...pq('adlAct'),note:'하루 3회'});
-  } }
-  return {data:{staff,absences,cards,patientRows,inpatients,pgroups,quarters,prices:defaultPrices(),fee:defaultFee(),km:30,cats:'골프|리조트|스키|여행|면세',year:2026,q:4}, answer};
-}
-/* ===================== GENERATOR END ===================== */
+/* 가상 예시 데이터 생성기(genSample)와 작은 예시(sample)는 sample-data.js에 있습니다.
+   「가상 예시 데이터」·「작은 예시」 버튼을 누를 때만 불러옵니다 (기본 시작은 빈 상태). */
 
 /* ===================== 상태 · 예시 데이터 ===================== */
 const S = {};
@@ -1180,90 +1016,26 @@ let curTab='staff', curFilter='all', dirty=false;
 function emptyState(){
   const now=new Date();
   Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],inpatients:[],pgroups:[],pub:null,km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices(),fee:defaultFee()});
+  delete S.answer;
 }
-function sample(){
-  emptyState();
-  const st=(id,name,job,o)=>({id,name,job,spec:'N',type:'상근',emp:'정규직',contract:'',role:'',hours:40,days:5,declPlace:'',realPlace:'',hire:'2023-01-02',quit:'',declEnd:'',license:'Y',...o});
-  const W={declPlace:'병동',realPlace:'병동'};
-  S.staff=[
-    st('D01','김의사(예시)','의사',{spec:'Y',...W,hire:'2023-01-02'}),
-    st('D02','이의사(예시)','의사',{hours:16,days:2,...W,hire:'2023-03-01'}),
-    st('D03','박의사(예시)','의사',{spec:'Y',type:'비상근',hours:18,days:3,...W,hire:'2024-02-01'}),
-    st('D04','조의사(예시)','의사',{emp:'기간제·계약직',contract:2,...W,hire:'2026-05-01'}),
-    st('N01','최간호(예시)','간호사',{declPlace:'병동',realPlace:'외래',hire:'2022-04-01'}),
-    st('N02','정간호(예시)','간호사',{...W,hire:'2022-05-01',quit:'2026-06-30',declEnd:'2026-08-31'}),
-    st('N03','한간호(예시)','간호사',{...W,hire:'2021-09-01'}),
-    st('N05','문간호(예시)','간호사',{...W,hire:'2023-11-01'}),
-    st('N06','배간호(예시)','간호사',{type:'비상근',hours:32,days:4,...W,hire:'2024-03-01'}),
-    st('N07','신간호(예시)','간호사',{role:'간호감독',...W,hire:'2020-03-02'}),
-    st('N08','장간호(예시)','간호사',{...W,hire:'2022-08-01'}),
-    st('N09','류조무(예시)','간호조무사',{emp:'기간제·계약직',contract:12,...W,hire:'2025-12-01'}),
-    st('N10','홍간호(예시)','간호사',{role:'출산휴가 대체',...W,hire:'2026-10-01'}),
-    st('C01','오조리(예시)','조리사',{emp:'위탁업체',declPlace:'급식',realPlace:'급식',license:'N',hire:'2024-06-01'}),
-    st('Y01','윤영양(예시)','영양사',{hours:30,declPlace:'급식',realPlace:'급식',hire:'2025-01-02'}),
-    st('R01','송약사(예시)','약사',{type:'비상근',hours:20,days:3,declPlace:'약제실',realPlace:'약제실',hire:'2022-01-03'}),
-    st('X01','남방사(예시)','방사선사',{declPlace:'영상실',realPlace:'영상실',hire:'2022-02-01'}),
-    st('L01','임병리(예시)','임상병리사',{declPlace:'검사실',realPlace:'검사실',hire:'2023-05-02'}),
-    st('P01','강물리(예시)','물리치료사',{declPlace:'물리치료실',realPlace:'물리치료실',hire:'2023-07-03'}),
-    st('S01','권복지(예시)','사회복지사',{declPlace:'원무',realPlace:'원무',hire:'2024-09-02'}),
-  ];
-  S.absences=[
-    {id:'N03',start:'2026-07-01',end:'2026-07-20',reason:'병가(타 병원 입원)'},
-    {id:'D01',start:'2026-08-03',end:'2026-08-07',reason:'연차'},
-    {id:'P01',start:'2026-08-05',end:'2026-08-14',reason:'연차'},
-    {id:'P01',start:'2026-08-15',end:'2026-08-22',reason:'병가'},
-  ];
-  S.cards=[
-    {date:'2026-09-10',id:'D02',merchant:'OO컨트리클럽(예시)',category:'골프장',km:85,overseas:'N',duringWork:'Y',amount:320000},
-    {date:'2026-09-10',id:'D02',merchant:'OO한정식(예시)',category:'음식점',km:88,overseas:'N',duringWork:'N',amount:95000},
-    {date:'2026-10-02',id:'D01',merchant:'해외 호텔(예시)',category:'숙박',km:'',overseas:'Y',duringWork:'Y',amount:450000},
-    {date:'2026-08-14',id:'N02',merchant:'OO마트(예시)',category:'마트',km:3,overseas:'N',duringWork:'N',amount:52000},
-    {date:'2026-08-31',id:'N01',merchant:'OO식당(예시)',category:'음식점',km:2,overseas:'N',duringWork:'Y',amount:15000},
-    {date:'2026-10-17',id:'D03',merchant:'OO리조트(예시)',category:'리조트',km:140,overseas:'N',duringWork:'N',amount:280000},
-    {date:'2026-10-21',id:'N03',merchant:'OO주유소(예시)',category:'주유',km:42,overseas:'N',duringWork:'Y',amount:70000},
-  ];
-  // N08: 2026-08-10 ~ 08-27 해외 결제가 매일 이어짐 (18일) → 규칙 5
-  for (let t=dval('2026-08-10'); t<=dval('2026-08-27'); t+=DAY){
-    const k=(t-dval('2026-08-10'))/DAY;
-    S.cards.push({date:dstr(t),id:'N08',merchant:['해외 식당(예시)','해외 마트(예시)','해외 교통(예시)'][k%3],category:['음식점','마트','교통'][k%3],km:'',overseas:'Y',duringWork:k%7<5?'Y':'N',amount:30000+(k%4)*12000});
-  }
-  S.patientRows=[
-    {start:'2026-06-15',end:'2026-09-14',count:36.4,memo:'가상 예시 (2026년 4분기 산정 기간)'},
-    {start:'2026-09-15',end:'2026-12-14',count:24.2,memo:'가상 예시 (2027년 1분기 산정 기간)'},
-  ];
-  // 환자별 입원 (가명 · 가상)
-  const ip=(pid,group,admit,discharge,o)=>({pid,group,admit,discharge,prior:0,stayCut:'Y',room:6,roomCut:'N',memo:'',...o});
-  S.inpatients=[
-    ip('P001','의료중도','2026-03-01','',{memo:'정상 — 감산 맞게 청구'}),
-    ip('P002','의료고도','2025-10-01','2026-03-31',{memo:'이전 입원'}),
-    ip('P002','의료고도','2026-05-15','',{memo:'45일 만에 재입원인데 이전 181일 합산 안 함'}),
-    ip('P003','의료경도','2025-12-01','',{stayCut:'N',memo:'입원기간 감산 미적용'}),
-    ip('P004','선택입원군','2026-09-01','2026-11-15',{room:10,memo:'10인 병실, 30% 감산 안 함'}),
-    ip('P005','의료최고도','2026-10-10','2026-12-20',{room:4,memo:'정상'}),
-    ip('P006','의료경도','2026-01-05','2026-06-30',{memo:'이전 입원'}),
-    ip('P006','의료경도','2026-10-28','2026-12-20',{prior:176,memo:'120일 만의 재입원인데 이전 176일 합산 → 감산 과다'}),
-  ];
-  // 환자군 분류 점검 (번호 · 가상 환자 10명)
-  const pg=(pid,claim,o,from='2026-10-01',to='2026-10-31')=>({pid,from,to,claim,...o});
-  S.pgroups=[
-    pg('G01','의료최고도',{adl:15,top:'Y',memo:'정상'}),
-    pg('G02','의료최고도',{adl:9,top:'N',tubeDays:20,tubeCal:60,memo:'최고도 조건 없음, 경관영양만 → 고도'},'2026-10-01','2026-11-30'),
-    pg('G03','의료고도',{neuro:'Y',adl:14,memo:'신경계 질환이나 ADL 14점 → 중도'}),
-    pg('G04','의료중도',{dm:'Y',glucose:4,insulin:2,adl:10,adlAct:'Y',actPerDay:3,actMin:20,actRec:'Y',memo:'중도는 맞지만 ADL 활동 하루 3회'}),
-    pg('G05','의료경도',{ulcerStage:3,ulcerTx:2,memo:'3단계 욕창 → 고도인데 경도로 청구'}),
-    pg('G06','의료고도',{o2Sat:88,o2Days:8,r_o2:'N',ivDays:4,memo:'산소 조건은 맞지만 산소 기록 없음'}),
-    pg('G07','의료중도',{dementia:'Y',bpsdMid:'Y',bpsdWeek:3,bpsdDrug:'Y',adl:12,adlAct:'Y',actPerDay:5,actMin:20,actRec:'Y',memo:'정상 (ADL 활동 가산 포함)'}),
-    pg('G08','선택입원군',{adl:8,rehabDays:3,memo:'재활 주 3일 → 경도인데 선택입원군으로 청구'}),
-    pg('G09','의료경도',{adl:3,memo:'경도 조건 없음 → 선택입원군'}),
-    pg('G10','의료중도',{ivDays:5,r_iv:'N',memo:'정맥주사 5일이나 투약 기록 없음'}),
-  ];
-  S.year=2026; S.q=4;
-  S.quarters={
-    '2026Q4':{...defaultQS(), cNurse:true, cNeed:true, cDietY:true},
-    '2027Q1':{...defaultQS(), docDecl:'1', nurDecl:'5'},
-  };
+/* [12] 초기화 — 연도별 기준표(단가·점수)·가감률·판정 설정(원거리·위험 업종·보는 분기)은 남기고 자료만 지움 */
+const DATA_TABS = ['staff','absences','cards','patientRows','inpatients','pgroups'];
+function resetAll(S){ const keep={fee:S.fee, prices:S.prices, km:S.km, cats:S.cats, year:S.year, q:S.q}; emptyState(); Object.assign(S, keep); return S; }
+function resetTab(S, tab){ if (DATA_TABS.includes(tab)) S[tab]=[]; else if (tab==='quarters') S.quarters={}; else if (tab==='pub') S.pub=null; return S; }
+/* [12] 전체 백업 (JSON) — 이 컴퓨터에만 저장, 같은 파일로 그대로 복원 */
+const BACKUP_KEYS = ['staff','absences','cards','patientRows','inpatients','pgroups','quarters','pub','fee','prices','km','cats','year','q'];
+function makeBackup(S){ const data={}; BACKUP_KEYS.forEach(k=>data[k]=S[k]); return {app:'세이프클레임', kind:'safeclaim-backup', version:1, savedAt:new Date().toISOString(), counts:Object.fromEntries(DATA_TABS.map(k=>[k,(S[k]||[]).length])), data}; }
+function restoreBackup(S, o){
+  if (!o||o.kind!=='safeclaim-backup'||!o.data) throw new Error('세이프클레임 전체 백업 파일이 아닙니다.');
+  emptyState(); const d=o.data;
+  BACKUP_KEYS.forEach(k=>{ if (d[k]!==undefined && d[k]!==null) S[k]=d[k]; });
+  if (d.pub) S.pub=d.pub;
+  DATA_TABS.forEach(k=>{ if (!Array.isArray(S[k])) S[k]=[]; });
+  if (!S.quarters||typeof S.quarters!=='object') S.quarters={};
+  if (!S.fee||!Object.keys(S.fee).length) S.fee=defaultFee();
+  S.prices=Object.assign(defaultPrices(), S.prices||{});
+  return S;
 }
-
 /* ===================== 화면 ===================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1288,11 +1060,13 @@ function renderResults(){
   // 기간
   $('periodInfo').innerHTML = `산정 기간 <b>${dstr(Q.ps)} ~ ${dstr(Q.pe)}</b> (${Q.pdays}일) · 적용 기간 ${dstr(Q.qs)} ~ ${dstr(Q.qe)} (${Q.qdays}일)`+`<div class="basis" style="margin:6px 0 0">금액은 <b>${R.fee.year}년 점당 단가 ${R.fee.unit}원</b>으로 계산${R.fee.fallback?` (${R.fee.asked}년 단가가 기준표에 없어 ${R.fee.year}년 값 사용)`:''} · 1일 입원료 ${R.fee.score}점 × ${R.fee.unit}원 = ${won(R.fee.base)}${R.fee.checked?'':' · <b>점수는 2026년 1월판 기준 — 이 연도 점수 확인 필요</b>'} · 가감률·감산률·환자군 조건은 2026년 기준</div>`; $('baseInfo').textContent=isFinite(R.fee.base)?`${won(R.fee.base)} (${R.fee.year}년 ${R.fee.score}점 × ${R.fee.unit}원)`:'기준표 입력 필요'; syncGradeNotes();
   $('patAuto').textContent = `${fmt(P)}명` + (pat.src==='table'?(pat.cov<Q.pdays?` (기록 ${pat.cov}일 평균)`:' (입원환자 수 표)'):pat.src==='manual'?' (직접 입력)':' (입력 없음)');
+  const pdv=R.pdays; $('pdAuto').innerHTML = !(P>0) ? '–' : pdv.src==='actual' ? `${fmt(pdv.pd)}일 <span class="small">(실제 기록 ${Q.qdays}일 합계)</span>`
+    : pdv.src==='partial' ? `${fmt(pdv.pd)}일 <span class="pill est">추정</span> <span class="small">(기록 ${pdv.cov}/${Q.qdays}일, 나머지 평균)</span>` : `${fmt(pdv.pd)}일 <span class="pill est">추정</span> <span class="small">(기록 없음 — ${fmt(P)}명 × ${Q.qdays}일)</span>`;
 
   // 요약
   const risk=F.filter(f=>f.kind==='risk'), miss=F.filter(f=>f.kind==='miss'), warn=F.filter(f=>f.kind==='warn');
   const sum=a=>a.filter(f=>f.amt!=null).reduce((s,f)=>s+f.amt,0), cntA=a=>a.filter(f=>f.amt!=null).length, pend=a=>a.filter(f=>f.src==='hosp'&&f.amt==null).length;
-  const estLine=a=>`금액은 추정 — ${cntA(a)}건 합산 (병원 단위: 1일 단가·차액 × 환자 ${fmt(P)}명 × ${Q.qdays}일, 환자별: 그 환자의 분기 내 입원일)${pend(a)?` · 단가 입력 시 계산 ${pend(a)}건`:''}`;
+  const estLine=a=>`금액 ${cntA(a)}건 합산${a.some(f=>f.pdEst&&f.amt!=null)?' (「추정」 포함)':''} (병원 단위: 1일 단가·차액 × 적용 기간 입원 연인원 ${fmt(R.pdays.pd)}일${R.pdays.est?' — 기록이 모자라 추정':''}, 환자별: 그 환자의 분기 내 입원일)${pend(a)?` · 단가 입력 시 계산 ${pend(a)}건`:''}`;
   const grouped=F.filter(f=>f.items).length;
   $('summary').innerHTML =
     `<div class="big risk" data-go="risk" title="눌러서 환수 위험만 보기"><div class="k">환수 위험 ›</div><div class="v">${risk.length}건${cntA(risk)?` · ${won(sum(risk))}`:''}</div><div class="s">직원 ${new Set(risk.filter(f=>f.id&&!f.id.startsWith('PT:')).map(f=>f.id)).size}명 · 환자 ${new Set(risk.filter(f=>f.id.startsWith('PT:')).map(f=>f.id)).size}명 · 병원 단위 ${risk.filter(f=>!f.id).length}건</div><div class="est">${estLine(risk)}</div></div>`+
@@ -1303,7 +1077,7 @@ function renderResults(){
   const gcard=(title,g,declLine,realLine,unit,ratioLine,ref,small)=>{
     if (!(P>0)) return `<h3>${title}</h3><div class="banner" style="background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)">입원환자 수 입력 필요 — 산정 기간 ${dstr(Q.ps)} ~ ${dstr(Q.pe)}의 환자 수가 없어 등급을 판정하지 않았습니다</div><div class="ref row">${refHtml(ref)}</div>`;
     const fd=F.find(f=>f.rule===(g===doc?'docGrade':'nurGrade')), st=fd?(fd.kind==='risk'?'bad':'up'):'';
-    const am=fd&&fd.amt!=null?` · 추정 ${won(fd.amt)}`:(fd?' · 단가 입력 시 계산':'');
+    const am=fd&&fd.amt!=null?` · ${fd.pdEst?'추정 ':''}${won(fd.amt)}`:(fd?' · 단가 입력 시 계산':'');
     const ban=st==='bad'?`<div class="banner bad">⚠ ${g.decl===g.real?`${g.real}등급 동일하나 가감률 낮음`:`신고 ${g.decl}등급, 실제 ${g.real}등급`} — 환수 위험${am}</div>`:st==='up'?`<div class="banner up">↑ ${g.decl===g.real?'가감률 높음':`실제 ${g.real}등급 가능 — 신고 ${g.decl}등급보다 높음`} (청구 누락)${am}</div>`:`<div class="banner good">신고 등급과 실제 등급 일치 (${g.real}등급)</div>`;
     return `<h3>${title}</h3><div class="compare ${st}"><div class="gbox"><div class="k">신고 등급</div><div class="v">${g.decl}등급</div><div class="s">${esc(g.declSrc)}</div></div><div class="arrow">→</div><div class="gbox real"><div class="k">실제 등급</div><div class="v">${g.real}등급</div><div class="s">${ratioLine}</div></div></div>${ban}
       <table class="kv">${declLine}${realLine}</table>${small||''}<div class="ref row">${refHtml(ref)}</div>`;
@@ -1361,7 +1135,7 @@ function renderResults(){
     const groupsMain=Object.assign({},groups);
     const kOrd={risk:0,miss:1,warn:2};
     const order=Object.keys(groupsMain).sort((a,b)=> (a===''?-1:b===''?1:0) || groups[b].filter(f=>f.kind==='risk').length-groups[a].filter(f=>f.kind==='risk').length || a.localeCompare(b));
-    const amtHtml=f=> f.kind==='warn'&&f.amt!=null ? `<span class="amt p">기록 보완 안 하면 환수 가능 ${won(f.amt)}</span>` : f.amt!=null ? `<span class="amt ${f.kind==='risk'?'r':'b'}">추정 ${won(f.amt)}</span>` : (f.src==='hosp'&&f.kind!=='warn' ? '<span class="amt p">금액: 단가 입력 시 계산</span>' : '');
+    const amtHtml=f=> f.kind==='warn'&&f.amt!=null ? `<span class="amt p">기록 보완 안 하면 환수 가능 ${won(f.amt)}</span>` : f.amt!=null ? `<span class="amt ${f.kind==='risk'?'r':'b'}">${won(f.amt)}</span>${f.pdEst?' <span class="pill est" title="적용 기간 입원환자 수 기록이 모자라 산정 기간 평균으로 채움">추정</span>':''}` : (f.src==='hosp'&&f.kind!=='warn' ? '<span class="amt p">금액: 단가 입력 시 계산</span>' : '');
     const itemsHtml=f=> f.items ? `<details class="items"><summary>상세 내역 ${f.items.length}건 펼치기</summary><ul>${f.items.map(i=>`<li>${esc(i.det)}</li>`).join('')}</ul></details>` : '';
     const one=f=>`<div class="finding"><span class="sev ${f.kind}">${KIND[f.kind]}</span><div class="what"><b>${esc(f.title)}</b><span class="det">${esc(f.det)}</span>${amtHtml(f)}${itemsHtml(f)}</div><div class="ref">${refHtml(f.refs)}</div></div>`;
     const block=id=>{
@@ -1415,18 +1189,18 @@ function buildAmtRows(R, F){
     const period = f.src==='hosp' ? `${dstr(R.Q.qs)} ~ ${dstr(R.Q.qe)}` : f.dateFrom ? `${f.dateFrom} ~ ${f.dateTo}` : f.items ? `${f.items[0].date} ~ ${f.items[f.items.length-1].date}` : f.dateEnd ? `${f.date} ~ ${f.dateEnd}` : (f.date||'');
     const priced = f.src==='hosp'||f.src==='pt'||f.src==='pg';
     const formula = f.kind==='warn' ? '금액 없음 (경고)' : f.amt!=null ? (f.formula||won(f.amt)) : priced ? (f.formula||'단가 입력 시 계산') : '금액 산정 불가, 인력 산정 연계';
-    return {kind:f.kind, feeYear:f.feeYear||'', feeUnit:f.feeUnit||'', cat:AMT_CAT[f.rule]||'인력·카드·부재', rule:f.rule, title:f.title, target, period, formula, amt:f.kind==='warn'?null:f.amt, pages:f.refs.filter(x=>x.pg).map(x=>x.pg).join(' · ')};
+    return {kind:f.kind, est:!!f.pdEst, feeYear:f.feeYear||'', feeUnit:f.feeUnit||'', cat:AMT_CAT[f.rule]||'인력·카드·부재', rule:f.rule, title:f.title, target, period, formula, amt:f.kind==='warn'?null:f.amt, pages:f.refs.filter(x=>x.pg).map(x=>x.pg).join(' · ')};
   }).sort((a,b)=>kOrd[a.kind]-kOrd[b.kind] || CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat));
 }
 function amtTotals(rows){ const t={}; ['risk','miss'].forEach(k=>{ const rs=rows.filter(r=>r.kind===k); t[k]={n:rs.length, sum:rs.reduce((s,r)=>s+(r.amt||0),0), priced:rs.filter(r=>r.amt!=null).length}; }); return t; }
 function amtTableHtml(rows){
   if (!rows.length) return '<div class="empty">이 분기에는 금액 내역에 들어갈 항목이 없습니다.</div>';
   const t=amtTotals(rows), LIM=60;
-  const tr=r=>`<tr class="k-${r.kind}"><td>${KIND[r.kind]}</td><td>${esc(r.cat)}</td><td>${esc(r.target)}</td><td style="white-space:nowrap">${esc(r.period)}</td><td class="fx">${esc(r.formula)}</td><td style="white-space:nowrap">${esc(r.feeYear)}</td><td style="white-space:nowrap">${esc(r.feeUnit)}</td><td class="n">${r.amt!=null?won(r.amt):'–'}</td><td class="small">${esc(r.pages)}</td></tr>`;
+  const tr=r=>`<tr class="k-${r.kind}"><td>${KIND[r.kind]}</td><td>${esc(r.cat)}</td><td>${esc(r.target)}</td><td style="white-space:nowrap">${esc(r.period)}</td><td class="fx">${esc(r.formula)}</td><td style="white-space:nowrap">${esc(r.feeYear)}</td><td style="white-space:nowrap">${esc(r.feeUnit)}</td><td class="n">${r.amt!=null?won(r.amt):'–'}${r.est?' <span class="pill est">추정</span>':''}</td><td class="small">${esc(r.pages)}</td></tr>`;
   const head='<thead><tr><th>판정</th><th>구분</th><th>대상</th><th>기간</th><th>계산식</th><th>적용 연도</th><th>적용 단가</th><th>금액</th><th>근거 쪽수</th></tr></thead>';
   const tot=`<tr class="tot"><td colspan="7">환수 위험 합계 — ${t.risk.n}건 (금액 있는 ${t.risk.priced}건)</td><td class="n" style="color:var(--red)">${won(t.risk.sum)||'0원'}</td><td></td></tr><tr class="tot"><td colspan="7">청구 누락 합계 — ${t.miss.n}건 (금액 있는 ${t.miss.priced}건)</td><td class="n" style="color:var(--accent)">${won(t.miss.sum)||'0원'}</td><td></td></tr>`;
   const body = rows.length<=LIM ? rows.map(tr).join('') : rows.slice(0,LIM).map(tr).join('')+`<tr><td colspan="9"><details><summary style="cursor:pointer;color:var(--accent)">나머지 ${rows.length-LIM}건 펼치기</summary><table class="amt">${rows.slice(LIM).map(tr).join('')}</table></details></td></tr>`;
-  return `<div class="tblwrap"><table class="amt">${head}<tbody>${body}${tot}</tbody></table></div><p class="note">금액은 모두 추정입니다. 합계는 위 요약 칸 금액과 같습니다. 금액 없는 항목(카드·부재·인력 신고)은 "금액 산정 불가, 인력 산정 연계"로 건수에만 들어갑니다.</p>`;
+  return `<div class="tblwrap"><table class="amt">${head}<tbody>${body}${tot}</tbody></table></div><p class="note">병원 단위 금액은 적용 기간 실제 입원 연인원으로 계산하고, 기록이 모자라 평균으로 채운 금액에는 「추정」을 붙입니다. 합계는 위 요약 칸 금액과 같습니다. 금액 없는 항목(카드·부재·인력 신고)은 "금액 산정 불가, 인력 산정 연계"로 건수에만 들어갑니다.</p>`;
 }
 
 /* ===== 데이터 연도 범위 ===== */
@@ -1490,7 +1264,7 @@ function renderFee(){
   ys.map(y=>{ const t=S.fee[y], fe=feeOf(S,+y); return `<tr><td><b>${y}</b></td><td>${inp(y,'unit',t.unit,64)}</td><td>${inp(y,'score',t.score,70)}</td><td class="n" style="text-align:right">${won(fe.base)}</td>${PG_ORDER.map(g=>`<td>${inp(y,'g_'+g,t.groups[g],76)}<br><small style="color:var(--muted)">${won(fe.groups[g])}</small></td>`).join('')}<td>${inp(y,'adlAct',t.adlAct,60)}</td><td>${inp(y,'nurse',t.nurse,64)}</td><td>${inp(y,'need',t.need,64)}</td><td>${t.checked==='Y'?'<span class="pill ok">확인</span>':'<span class="pill no">확인 필요</span>'} ${inp(y,'checked',t.checked,30)}</td></tr>`; }).join('')+
   `</tbody></table></div><div class="pager"><button id="btnFeeReset">기본값으로 되돌리기</button><span>금액 = 점수 × 그 청구월이 속한 연도의 단가. 가감률·입원기간 감산률(5·10·15%)·9인실 30%는 연도별 금액에 그대로 적용. 표에 없는 연도는 가장 가까운 연도 값 사용.</span></div>`;
   $('btnAdd').style.display='none';
-  $('btnFeeReset').onclick=()=>{ if(!confirm('연도별 기준표를 기본값으로 되돌릴까요?')) return; S.fee=defaultFee(); renderFee(); changed(); };
+  $('btnFeeReset').onclick=async()=>{ if(!await askConfirm('연도별 기준표 되돌리기','연도별 기준표를 기본값(2026년 1월판 점수, 연도별 점당 단가)으로 되돌릴까요?','되돌리기')) return; S.fee=defaultFee(); renderFee(); changed(); };
 }
 $('tableHost').addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.fee; if(!k) return; const [y,f]=k.split('|'), t=S.fee[y], v=e.target.value;
   if (f.startsWith('g_')) t.groups[f.slice(2)]=v===''?'':Number(v); else if (f==='checked') t.checked=yn(v)||'N'; else t[f]=v===''?'':Number(v);
@@ -1507,18 +1281,19 @@ function cellInput(c,v){
 }
 const PAGE=100; const tPage={};
 function renderTable(){
-  if (curTab==='fee'){ renderFee(); return; }
+  if (curTab==='fee'){ $('tabTools').style.display='none'; renderFee(); return; }
   $('btnAdd').style.display='';
   const T=TABLES[curTab], rowsAll=S[curTab], pages=Math.max(1,Math.ceil(rowsAll.length/PAGE));
+  $('tabTools').style.display=''; $('tabImpLbl').textContent=`${T.label} 엑셀·CSV 가져오기`; $('btnTabReset').textContent=`${T.label} 비우기`;
   if (!(tPage[curTab]<pages)) tPage[curTab]=Math.min(tPage[curTab]||0,pages-1);
   const off=(tPage[curTab]||0)*PAGE, rows=rowsAll.slice(off,off+PAGE);
   const pager=rowsAll.length>PAGE?`<div class="pager"><button data-pg="-1"${off?'':' disabled'}>‹ 이전</button><span>${off+1}~${Math.min(off+PAGE,rowsAll.length)} / ${rowsAll.length.toLocaleString('ko-KR')}행</span><button data-pg="1"${off+PAGE<rowsAll.length?'':' disabled'}>다음 ›</button><button data-pg="end">마지막</button></div>`:'';
   $('tableHost').innerHTML=`<datalist id="jobList">${JOBS.map(j=>`<option value="${j}">`).join('')}</datalist><datalist id="staffList">${S.staff.filter(p=>p.id).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`+
     (curTab==='inpatients'?`<p class="note" style="margin-top:0"><b>환자 실명·주민번호는 넣지 말고 가명 ID만 쓰세요.</b> 같은 환자의 입원은 한 줄씩 따로 넣으면(이전 입원 포함) 퇴원 후 90일 이내 재입원을 자동으로 합산합니다. 입원일 포함·퇴원일 제외로 세고, 적용 분기 ${esc(R?R.Q.label:'')} 안의 날만 판정합니다.<br>입원기간 감산: 누적 181~270일째 5% · 271~360일째 10% · 361일째부터 15%, 퇴원 후 90일 이내 재입원 합산 (903쪽 4.라, ${feeOf(S,S.year).year}년 기준 ${won(feeOf(S,S.year).base)} = ${feeOf(S,S.year).score}점 × ${feeOf(S,S.year).unit}원). 9인 이상 병실: 30% 감산 (903쪽 4.마, 일반 입원료는 912쪽 70% 산정).</p><table class="plain" style="width:auto;margin-bottom:10px"><thead><tr><th>환자군 (참고, 기본 등급)</th>${Object.keys(curGroups()).map(g=>`<th>${g}</th>`).join('')}<th>근거</th></tr></thead><tbody><tr><td>1일 금액</td>${Object.values(curGroups()).map(v=>`<td class="n">${won(v)}</td>`).join('')}<td>${feeOf(S,S.year).year}년 단가 ${feeOf(S,S.year).unit}원 × 918쪽 점수</td></tr></tbody></table>`:'')+
-    (curTab==='patientRows'?'<p class="note" style="margin-top:0">기간별 일평균 입원환자 수. 일별·월별 어느 단위로 넣어도 산정 기간에 걸친 날만 골라 평균합니다. 기간이 겹치면 아래 행이 우선입니다.</p>':'')+
+    (curTab==='patientRows'?'<p class="note" style="margin-top:0">기간별 일평균 입원환자 수. 일별·월별 어느 단위로 넣어도 산정 기간에 걸친 날만 골라 평균하고(등급 판정), 적용 기간에 걸친 날은 날마다 더해 입원 연인원을 구합니다(금액 계산). 기간이 겹치면 아래 행이 우선입니다.</p>':'')+
     pager+`<div class="tblwrap"><table class="data"><thead><tr>${T.cols.map(c=>`<th>${c.h}</th>`).join('')}${curTab==='patientRows'?'':'<th>경고</th>'}<th></th></tr></thead><tbody>`+
     rows.map((r,j)=>{ const i=off+j; return `<tr data-i="${i}">${T.cols.map(c=>c.t==='calc'?`<td class="calc c-${c.k}" style="text-align:right;color:var(--muted)"></td>`:c.t==='btn'?`<td><button data-pgsel="${i}" style="font-size:.8rem;padding:3px 9px">상세 입력</button></td>`:`<td>${cellInput(c,r[c.k]??'')}</td>`).join('')}${curTab==='patientRows'?'':'<td class="w"></td>'}<td><button class="ghost" data-del="${i}" title="행 삭제">✕</button></td></tr>`; }).join('')+
-    `</tbody></table></div>`+pager+(rowsAll.length?'':'<div class="empty" style="margin-top:10px">행이 없습니다. 「+ 행 추가」를 누르세요.</div>');
+    `</tbody></table></div>`+pager+(rowsAll.length?'':'<div class="empty" style="margin-top:10px">행이 없습니다. 위 「엑셀·CSV 가져오기」로 병원 자료를 넣거나 「+ 행 추가」를 누르세요.</div>');
   $('btnAdd').textContent=`+ ${T.label} 행 추가`;
   if (curTab==='pgroups'){
     $('tableHost').insertAdjacentHTML('afterbegin',`<p class="note" style="margin-top:0"><b>환자 이름 대신 번호만 쓰세요.</b> 목록에서 「상세 입력」을 눌러 진단·ADL·처치 기록을 넣으면, 충족하는 가장 높은 환자군(의료최고도 → 의료고도 → 의료중도 → 의료경도 → 선택입원군)을 자동 계산합니다. 「기록 있음」을 끄면 그 조건은 '기록 미비'로 따로 표시합니다. 차액 = (청구 환자군 하루 금액 − 실제 환자군 하루 금액) × 적용 분기 안의 입원 일수. 근거: 심사지침 1364~1368쪽, 2026년 1월판 904·918쪽.</p>`);
@@ -1585,7 +1360,7 @@ function gradePriceEditor(t,n){
   return `<div class="gp-head"><b>등급별 입원료 가감률 (%)</b><span class="small">기본값: 요양급여비용 2026년 1월판 913~914쪽</span></div>`+
     `<div class="gp-grid">${Array.from({length:n},(_,i)=>`<label>${i+1}등급 <input type="number" step="any" data-price="${t}.${i}" value="${esc(S.prices[t][i])}"> %</label>`).join('')}`+
     (t==='nur'?`<label title="환자 수 대 간호사(간호조무사 제외) 18:1 초과 시">18:1 초과 감산 <input type="number" step="any" data-price="rnPenalty" value="${esc(S.prices.rnPenalty)}"> %</label>`:'')+`</div>`+
-    `<p class="note">차액 = (신고 등급 가감률 − 실제 등급 가감률) × 기준 금액 <span class="baseAmt"></span> × 환자 수 × 적용 분기 일수.`+
+    `<p class="note">차액 = (신고 등급 가감률 − 실제 등급 가감률) × 기준 금액 <span class="baseAmt"></span> × 적용 기간 입원 연인원(일별 입원환자 수 합계, 기록이 없으면 산정 기간 평균 × 일수로 추정).`+
     (t==='doc'?' 1·2등급 가산은 상근 의사 1명 포함 의사 수 2명 이상(소수점 반올림)일 때만, 아니면 3등급.':' 환자 대 간호사(조무사 제외) 18:1 초과면 1~5등급이라도 추가 감산.')+
     ` 비워 두면 "단가 입력 시 계산".</p>`;
 }
@@ -1632,34 +1407,56 @@ $('setKm').oninput=e=>{ S.km=num(e.target.value); if(!isFinite(S.km)) S.km=30; c
 $('setCat').oninput=e=>{ S.cats=e.target.value; changed(); };
 $('priceGrid').addEventListener('input',e=>{ const k=e.target.dataset.price; if(!k) return; setPrice(k,e.target.value===''?'':Number(e.target.value)); changed(); });
 function setStatus(t,err){ const s=$('status'); s.textContent=t; s.className='status'+(err?' err':''); }
-function loadBig(){
-  setStatus('가상 데이터를 만드는 중…');
-  setTimeout(()=>{ const t0=performance.now(); const g=genSample(); emptyState(); Object.assign(S,g.data); S.answer=g.answer; dirty=false; curTab='staff'; curFilter='all'; listLimit=40; for (const k in tPage) delete tPage[k];
-    syncSettings(); renderAll();
-    const n=S.staff.length+S.absences.length+S.cards.length+S.patientRows.length+S.inpatients.length+S.pgroups.length;
-    setStatus(`가상 데이터 (실제 인물·병원 아님) — 가상 요양병원 2022~2026년, 직원 ${S.staff.length}명 · 부재 ${S.absences.length}건 · 카드 ${S.cards.length.toLocaleString('ko-KR')}건 · 일별 환자 수 ${S.patientRows.length.toLocaleString('ko-KR')}일 · 입원 ${S.inpatients.length.toLocaleString('ko-KR')}건 · 환자군 ${S.pgroups.length.toLocaleString('ko-KR')}건, 총 ${n.toLocaleString('ko-KR')}건 (${Math.round(performance.now()-t0)}ms)`);
-  },20);
+/* [12] 가상 예시는 sample-data.js에 따로 있고, 버튼을 누를 때만 불러옵니다 */
+let sampleLoading=null;
+function loadSampleScript(){
+  if (typeof genSample==='function') return Promise.resolve(false);
+  if (sampleLoading) return sampleLoading;
+  sampleLoading=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='sample-data.js'; s.onload=()=>ok(true);
+    s.onerror=()=>{ sampleLoading=null; s.remove(); no(new Error('가상 예시 파일(sample-data.js)을 불러오지 못했습니다. index.html과 같은 폴더에 있어야 합니다.')); }; document.head.appendChild(s); });
+  return sampleLoading;
 }
-$('btnSample').onclick=()=>{ if(dirty&&!confirm('입력한 내용을 지우고 가상 예시 데이터(5년치)로 바꿀까요?')) return; loadBig(); };
+// 분기 설정이 실제로 들어 있는지 (화면이 보는 분기는 빈 설정이 자동으로 생기므로 빈 것은 셈하지 않음)
+const qsUsed = q => !!q && !!(q.docDecl||q.nurDecl||q.cNurse||q.cNeed||q.cDietY||q.cDietC||(q.manualP!==''&&q.manualP!=null)||q.notice===false||q.equip===false);
+const qsCount = () => Object.values(S.quarters).filter(qsUsed).length;
+const hasData = () => DATA_TABS.some(k=>S[k].length) || qsCount()>0 || !!S.pub;
+function freshView(){ dirty=false; allRes=null; $('allSection').hidden=true; $('answerBox').hidden=true; curTab='staff'; curFilter='all'; listLimit=40; curPg=0; for (const k in tPage) delete tPage[k]; pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; syncSettings(); renderAll(); answerBtn(); }
+async function loadBig(){
+  setStatus('가상 예시 데이터를 불러오는 중…'); const t0=performance.now();
+  try{ await loadSampleScript(); }catch(e){ setStatus(e.message,true); return; }
+  const t1=performance.now(); await new Promise(r=>setTimeout(r,20));
+  const t2=performance.now(), g=genSample(), t3=performance.now();
+  emptyState(); Object.assign(S,g.data); S.answer=g.answer; freshView();
+  const t4=performance.now(); window.__sampleTiming={file:Math.round(t1-t0), gen:Math.round(t3-t2), render:Math.round(t4-t3), total:Math.round(t4-t0)};
+  const n=DATA_TABS.reduce((s,k)=>s+S[k].length,0);
+  setStatus(`가상 데이터 (실제 인물·병원 아님) — 가상 요양병원 2022~2026년, 직원 ${S.staff.length}명 · 부재 ${S.absences.length}건 · 카드 ${S.cards.length.toLocaleString('ko-KR')}건 · 일별 환자 수 ${S.patientRows.length.toLocaleString('ko-KR')}일 · 입원 ${S.inpatients.length.toLocaleString('ko-KR')}건 · 환자군 ${S.pgroups.length.toLocaleString('ko-KR')}건, 총 ${n.toLocaleString('ko-KR')}건 · ${Math.round(t4-t0)}ms (파일 ${Math.round(t1-t0)} · 생성 ${Math.round(t3-t2)} · 화면 ${Math.round(t4-t3)})`);
+}
+$('btnSample').onclick=async()=>{ if(hasData()&&!await askConfirm('가상 예시 데이터로 바꾸기','지금 들어 있는 자료를 지우고 가상 예시 데이터(5년치)로 바꿉니다. 필요하면 먼저 「전체 백업 저장」을 누르세요.','바꾸기')) return; loadBig(); };
 /* ===== 병원 검색 (공개정보) ===== */
 const noticeCell = k => { const q=S.quarters[k]; return q&&(q.docDecl||q.nurDecl) ? `${q.docDecl||'–'} · ${q.nurDecl||'–'}` : '<span class="notice-miss">통보서 미입력</span>'; };
 function setPubStatus(t,err){ const s=$('pubStatus'); s.textContent=t; s.className='status'+(err?' err':''); }
+let pubSel=-1;
 async function pubSearch(){
-  const q=$('pubQ').value.trim(); if (q.length<2){ setPubStatus('병원 이름을 두 글자 이상 넣으세요.',true); return; }
-  setPubStatus('검색 중…'); $('pubList').innerHTML='';
+  const raw=$('pubQ').value.trim(); if (pubNorm(raw).length<2){ setPubStatus('병원 이름을 두 글자 이상 넣으세요.',true); return; }
+  setPubStatus('검색 중…'); $('pubList').innerHTML=''; pubSel=-1; window._pubItems=[];
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),12000);
+  const get=async(q,lim)=>{ const res=await fetch(`${PUB_API}?type=hospital&limit=${lim}&q=${encodeURIComponent(q)}`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'}); if (!res.ok) throw new Error('서버 응답 '+res.status); const j=await res.json(); return j.items||[]; };
   try{
-    const res=await fetch(`${PUB_API}?type=hospital&limit=20&q=${encodeURIComponent(q)}`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-    if (!res.ok) throw new Error('서버 응답 '+res.status);
-    const j=await res.json(); const items=(j.items||[]).filter(it=>it&&it.name);
-    window._pubItems=items;
+    // 띄어쓰기가 달라도 찾기: 여러 형태로 물어 합친 뒤 공백 없이 비교. 그래도 없으면 앞 두 글자로 넓게 찾아 다시 비교
+    let items=pubFilter((await Promise.all(pubQueries(raw).map(q=>get(q,50)))).flat(), raw);
+    if (!items.length) items=pubFilter(await get(pubNorm(raw).slice(0,2),200), raw);
+    items=items.slice(0,30); window._pubItems=items;
     if (!items.length){ setPubStatus('찾은 병원이 없습니다.'); return; }
-    setPubStatus(`후보 ${items.length}곳 — 골라 주세요`);
-    $('pubList').innerHTML='<div class="publist">'+items.map((it,i)=>`<button data-pub="${i}"><b>${esc(it.name)}</b> <span class="small">${esc(it.address||'')} · 기준 ${esc(String(it.source_updated_at||'').slice(0,10))}</span></button>`).join('')+'</div>';
+    renderPubList();
+    if (items.length===1){ pickPub(0,'불러옴 (후보가 1곳이라 자동 선택)'); return; }
+    setPubStatus(`후보 ${items.length}곳 — 골라 주세요 (띄어쓰기는 무시하고 찾음)`);
   }catch(e){ setPubStatus(e.name==='AbortError'?'공개정보 서버 응답이 없습니다(인터넷 연결 확인). 나머지 기능은 그대로 쓸 수 있습니다.':`공개정보를 불러오지 못했습니다(${e.message}). 인터넷이 없으면 「공개정보 파일 불러오기」를 쓰세요. 나머지 기능은 그대로 쓸 수 있습니다.`,true); }
   finally{ clearTimeout(tm); }
 }
-function usePub(p,how){ S.pub=p; dirty=true; $('pubList').innerHTML=''; renderPubCard(); renderResults(); setPubStatus(`${p.name} 공개정보 ${how} (기준 ${p.asOf||'?'})`); }
+function renderPubList(){ const items=window._pubItems||[];
+  $('pubList').innerHTML=items.length?'<div class="publist">'+items.map((it,i)=>`<button data-pub="${i}" class="${i===pubSel?'sel':''}" aria-pressed="${i===pubSel}"><b>${esc(it.name)}</b> <span class="small">${esc(it.address||'')} · 기준 ${esc(String(it.source_updated_at||'').slice(0,10))}</span>${i===pubSel?' <span class="pill pubpill">선택됨</span>':''}</button>`).join('')+'</div>':''; }
+function pickPub(i,how){ pubSel=i; renderPubList(); usePub(pubFromRow(window._pubItems[i]),how); }
+function usePub(p,how){ S.pub=p; dirty=true; renderPubCard(); renderResults(); setPubStatus(`${p.name} 공개정보 ${how} (기준 ${p.asOf||'?'})`); }
 function renderPubCard(){
   const p=S.pub, host=$('pubCard'); if (!p){ host.innerHTML=''; return; }
   const tr=(k,v)=>`<tr><td>${k}</td><td>${v===''||v==null?'–':esc(String(v))}</td></tr>`;
@@ -1673,10 +1470,10 @@ function renderPubCard(){
 }
 $('pubSearch').onclick=pubSearch;
 $('pubQ').addEventListener('keydown',e=>{ if(e.key==='Enter') pubSearch(); });
-$('pubList').addEventListener('click',e=>{ const b=e.target.closest('[data-pub]'); if(!b) return; usePub(pubFromRow(window._pubItems[+b.dataset.pub]),'불러옴'); });
-$('pubClear').onclick=()=>{ S.pub=null; renderPubCard(); renderResults(); setPubStatus('공개정보를 지웠습니다.'); };
+$('pubList').addEventListener('click',e=>{ const b=e.target.closest('[data-pub]'); if(!b) return; pickPub(+b.dataset.pub,'불러옴'); });
+$('pubClear').onclick=()=>{ S.pub=null; pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; renderPubCard(); renderResults(); setPubStatus('공개정보를 지웠습니다.'); };
 $('pubFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if(!fl) return;
-  try{ const j=JSON.parse(await fl.text()); const row=j.items?j.items[0]:(j.item||j); if(!row||!row.name) throw new Error('병원 자료가 없습니다'); usePub(row.grades&&row.staff?row:pubFromRow(row),'파일에서 불러옴'); }
+  try{ const j=JSON.parse(await fl.text()); const row=j.items?j.items[0]:(j.item||j); if(!row||!row.name) throw new Error('병원 자료가 없습니다'); pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; usePub(row.grades&&row.staff?row:pubFromRow(row),'파일에서 불러옴'); }
   catch(err){ setPubStatus('파일을 읽지 못했습니다: '+err.message,true); } };
 // 통보서 파일 올리기 (엑셀 「통보서」 시트 또는 CSV: 적용 분기, 의사 등급, 간호 등급)
 async function importNoticeFile(fl){
@@ -1692,8 +1489,9 @@ $('noticeFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value='
   try{ const n=await importNoticeFile(fl); dirty=true; syncSettings(); renderResults(); if (allRes) renderAll36(); setStatus(`통보서 ${n}개 분기를 불러왔습니다 (「${fl.name}」).`); }
   catch(err){ setStatus('통보서 파일을 읽지 못했습니다: '+err.message,true); } };
 
-$('btnSmall').onclick=()=>{ if(dirty&&!confirm('입력한 내용을 지우고 작은 예시로 바꿀까요?')) return; sample(); dirty=false; curTab='staff'; syncSettings(); renderAll(); setStatus('작은 가상 예시입니다 (실제 인물 아님). 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.'); };
-$('btnBlank').onclick=()=>{ if((dirty||S.staff.length)&&!confirm('모든 입력 내용을 지울까요?')) return; emptyState(); dirty=false; curTab='staff'; syncSettings(); renderAll(); setStatus('빈 양식입니다. 직원명부부터 입력하세요.'); };
+$('btnSmall').onclick=async()=>{ if(hasData()&&!await askConfirm('작은 예시로 바꾸기','지금 들어 있는 자료를 지우고 작은 가상 예시(직원 20명)로 바꿉니다.','바꾸기')) return;
+  try{ await loadSampleScript(); }catch(e){ setStatus(e.message,true); return; }
+  sample(); freshView(); setStatus('작은 가상 예시입니다 (실제 인물 아님). 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.'); };
 $('btnPrint').onclick=()=>{ document.querySelectorAll('details').forEach(d=>d.open=true); setTimeout(()=>window.print(),50); };
 window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
@@ -1801,11 +1599,141 @@ function importSheets(sheets){
   const g=findSheet(sheets,'의사등급');
   if (g && !S.patientRows.length) g.forEach(r=>{ if(r&&norm(r[0]).includes('입원환자')&&isFinite(num(r[1]))) curQS().manualP=num(r[1]); });
 }
+/* ===== [12] 탭별 가져오기 — 열 맞추기 · 입력 검사 · 가명 처리 (화면 없이 동작하는 부분, 시험에서 그대로 실행) ===== */
+// 항목: [키, 표준 열 이름, 형식, 비슷한 열 이름들]. 표준 열 이름이 곧 「빈 양식」의 머리글
+const IMP_PG_TYPE = (()=>{ const T={pid:'text',from:'date',to:'date',claim:'group',memo:'text'}; PG_FORM.forEach(([,fs])=>fs.forEach(([k,,t])=>T[k]=t)); Object.keys(PG_REC_LABEL).forEach(k=>T['r_'+k]='yn'); return T; })();
+const IMP = {
+  staff:{sheet:'1_직원명부', req:['id','job','hire'], key:r=>String(r.id), order:[['hire','quit','퇴사일이 입사일보다 빠름'],['hire','declEnd','신고상 근무 종료일이 입사일보다 빠름']], f:[
+    ['id','직원ID','text',['사번','사원번호','직원번호','직원코드','개인번호','아이디','ID']],
+    ['name','이름','text',['성명','직원명','사원명','성함']],
+    ['job','직종','text',['직종명','직군','직무','면허종류','면허직종','직렬']],
+    ['spec','전문의(Y/N)','yn',['전문의','전문의여부','전문의자격']],
+    ['type','신고형태(상근/비상근)','type',['신고형태','근무형태','상근여부','상근비상근']],
+    ['emp','고용형태','emp',['고용구분','계약형태','채용형태','고용']],
+    ['contract','계약기간(개월)','num',['계약','계약개월','계약기간']],
+    ['role','직책·특이','text',['직책','직위','보직','특이사항']],
+    ['hours','실제 주당 근무시간','num',['실제주당시간','주당근무시간','주근무시간','근무시간','주당시간']],
+    ['days','실제 주당 근무일수','num',['실제주당일수','주당근무일수','근무일수','주당일수']],
+    ['declPlace','신고 배치','text',['신고배치','신고부서','신고근무부서']],
+    ['realPlace','실제 배치','text',['실제배치','근무부서','실근무부서','부서','소속','배치']],
+    ['hire','입사일','date',['입사일자','채용일','채용일자','입직일','근무시작일','입사']],
+    ['quit','퇴사일','date',['퇴사일자','퇴직일','퇴직일자','퇴사','근무종료일']],
+    ['declEnd','신고상 근무 종료일','date',['신고종료일','신고상종료일','신고퇴사일']],
+    ['license','면허 확인(Y/N)','yn',['면허확인','면허','면허여부','면허유무']]]},
+  absences:{sheet:'2_부재기록', req:['id','start','end'], key:r=>`${r.id}|${r.start}|${r.end}`, order:[['start','end','종료일이 시작일보다 빠름']], f:[
+    ['id','직원ID','text',['사번','사원번호','직원번호','직원코드']],
+    ['start','시작일','date',['시작일자','부재시작일','휴가시작일','휴직시작일','시작']],
+    ['end','종료일','date',['종료일자','부재종료일','휴가종료일','휴직종료일','종료']],
+    ['reason','사유','text',['부재사유','휴가종류','휴가구분','근태구분','구분','내용','비고']]]},
+  cards:{sheet:'3_법인카드', req:['date','id'], key:r=>`${r.date}|${r.id}|${r.merchant}|${r.amount}`, def:{overseas:'N',duringWork:'N'}, f:[
+    ['date','승인일','date',['승인일자','사용일','사용일자','거래일','거래일자','결제일','이용일','이용일자']],
+    ['id','직원ID','text',['사번','사용자ID','사용자사번','카드사용자','직원번호']],
+    ['merchant','가맹점','text',['가맹점명','상호','상호명','사용처','이용가맹점']],
+    ['category','업종','text',['업종명','가맹점업종','업태']],
+    ['km','병원과 거리(km)','num',['병원과거리','거리','거리km','이동거리']],
+    ['overseas','해외(Y/N)','yn',['해외','해외여부','해외사용','국내외구분']],
+    ['duringWork','근무시간 중(Y/N)','yn',['근무시간중','근무시간','근무중']],
+    ['amount','금액(원)','num',['금액','승인금액','사용금액','이용금액','결제금액','거래금액']]]},
+  patientRows:{sheet:'4_입원환자수', req:['start','count'], key:r=>`${r.start}|${r.end}`, order:[['start','end','종료일이 시작일보다 빠름']], post:o=>{ if (!o.end) o.end=o.start; }, f:[
+    ['start','시작일','date',['일자','날짜','기준일','기준일자','시작','진료일','재원일']],
+    ['end','종료일','date',['종료일자','종료']],
+    ['count','일평균 입원환자 수','num',['입원환자수','재원환자수','재원환자','환자수','재원수','입원환자','재원인원','인원']],
+    ['memo','메모','text',['비고']]]},
+  inpatients:{sheet:'6_환자입원', pt:true, req:['pid','admit'], key:r=>`${r.pid}|${r.admit}`, order:[['admit','discharge','퇴원일이 입원일보다 빠름']], def:{prior:0,stayCut:'Y',roomCut:'N'}, f:[
+    ['pid','환자ID(가명)','text',['환자ID','환자번호','등록번호','차트번호','환자코드','가명']],
+    ['group','환자군','group',['환자분류군','분류군','환자군분류','청구환자군']],
+    ['admit','입원일','date',['입원일자','입원']],
+    ['discharge','퇴원일','date',['퇴원일자','퇴원']],
+    ['prior','청구 시 합산한 이전 입원일수','num',['이전입원일수','누적입원일수','합산입원일수']],
+    ['stayCut','입원기간 감산 적용(Y/N)','yn',['입원기간감산','입원기간감산적용','감산적용']],
+    ['room','병실 인원','num',['병실인원수','병실정원','병실','병실구분']],
+    ['roomCut','9인 이상 병실 감산 적용(Y/N)','yn',['9인이상병실감산','9인실감산','병실감산']],
+    ['memo','메모','text',['비고']]]},
+  pgroups:{sheet:'7_환자군점검', pt:true, req:['pid','from','claim'], key:r=>`${r.pid}|${r.from}`, order:[['from','to','기간 끝이 기간 시작보다 빠름']],
+    f:PG_KEYS.map(k=>[k, PG_LABEL[k], IMP_PG_TYPE[k]||'text', {pid:['환자ID','환자번호','등록번호','차트번호','환자ID(가명)'],from:['시작일','평가시작일','입원일'],to:['종료일','평가종료일','퇴원일'],claim:['청구환자군','청구분류군','환자군','분류군']}[k]||[]])},
+};
+const IMP_TYPE_TXT = {text:'글자',date:'날짜 (2026-03-01 · 2026.3.1 · 20260301)',num:'숫자',yn:'Y 또는 N',group:PG_ORDER.join(' · '),type:'상근 / 비상근',emp:'정규직 / 기간제·계약직 / 파견 / 위탁업체',sel:'VAS / NRS / FPS'};
+const nk = s => String(s==null?'':s).toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\s·・/_\-.:,'"]/g,'').replace(/일자$/,'일');
+function dice(a,b){ if (a===b) return 1; const bg=s=>{ const o=[]; for (let i=0;i<s.length-1;i++) o.push(s.slice(i,i+2)); return o; }; const A=bg(a), B=bg(b); if (!A.length||!B.length) return 0; let m=0; const pool=B.slice(); A.forEach(x=>{ const j=pool.indexOf(x); if (j>=0){ m++; pool.splice(j,1); } }); return 2*m/(A.length+B.length); }
+// 파일의 열 이름 → 우리 항목 자동 추천 (같은 이름 100 · 비슷한 이름 목록 99 · 앞뒤 일치 75 · 포함 65 · 글자 유사도). 열 하나는 한 항목에만
+function suggestMap(tab, headers){
+  const H=headers.map(nk), cand=[];
+  IMP[tab].f.forEach(([k,label,,syn])=>{ const names=[label,...(syn||[])].map(nk).filter(Boolean);
+    H.forEach((h,j)=>{ if (!h) return; let sc=0;
+      names.forEach((n,ni)=>{ let s=0; if (h===n) s=ni?99:100; else if (n.length>=2&&(h.startsWith(n)||h.endsWith(n))) s=75; else if (n.length>=2&&h.length>=2&&(h.includes(n)||n.includes(h))) s=65; else { const d=dice(h,n); if (d>=0.6) s=Math.round(40+d*20); } if (s>sc) sc=s; });
+      if (sc>0) cand.push({k,j,sc}); }); });
+  cand.sort((a,b)=>b.sc-a.sc||a.j-b.j);
+  const map={}, used=new Set();
+  cand.forEach(c=>{ if (map[c.k]==null && !used.has(c.j)){ map[c.k]=c.j; used.add(c.j); } });
+  return map;
+}
+// 저장해 둔 연결(항목 → 열 이름)을 지금 파일의 열 번호로
+function mapFromSaved(saved, headers){ const out={}; Object.entries(saved||{}).forEach(([k,h])=>{ if (k.startsWith('_')) return; const j=headers.findIndex(x=>String(x==null?'':x).trim()===h); if (j>=0) out[k]=j; }); return out; }
+function mapToSaved(map, headers){ const o={}; Object.entries(map).forEach(([k,j])=>{ if (j!=null&&j>=0&&headers[j]!=null) o[k]=String(headers[j]).trim(); }); return o; }
+// 머리글 줄: 앞 10줄 중 글자 칸이 가장 많은 줄
+function detectHeader(rows){ let best=0, bc=-1; for (let i=0;i<Math.min(rows.length,10);i++){ const c=(rows[i]||[]).filter(v=>typeof v==='string'&&v.trim()&&!/^[\d\s.\-/:]+$/.test(v)).length; if (c>bc){ bc=c; best=i; } } return best; }
+// 개인정보로 보이는 열: 주민번호(이름·값 모양), 환자 탭의 이름·생년월일, 환자ID 칸에 사람 이름처럼 보이는 값
+const RRN = /^\d{6}-?[1-4]\d{6}$/;
+function sensitiveCols(tab, headers, rows, hdr, map){
+  const out=[], pt=!!IMP[tab].pt, vals=j=>{ const v=[]; for (let i=hdr+1;i<rows.length&&v.length<200;i++){ const x=rows[i]&&rows[i][j]; if (x!=null&&String(x).trim()!=='') v.push(String(x).trim()); } return v; };
+  headers.forEach((h,j)=>{ const n=nk(h); let why='';
+    if (/주민|주민등록|rrn|외국인등록/.test(n)) why='주민번호';
+    else if (pt && /^(환자명|환자이름|환자성명|성명|이름|성함|수진자명|수진자|보호자명|보호자)$/.test(n)) why='환자 이름';
+    else if (pt && /생년월일|생일/.test(n)) why='생년월일';
+    if (!why && vals(j).some(v=>RRN.test(v.replace(/\s/g,'')))) why='주민번호 모양의 값';
+    if (!why && pt && map && map.pid===j){ const v=vals(j).slice(0,50); if (v.length && v.filter(x=>/^[가-힣]{2,4}$/.test(x)).length>=v.length*0.8) why='환자 이름처럼 보이는 값'; }
+    if (why) out.push({j, h:String(h==null?'':h), why}); });
+  return out;
+}
+// 변환 + 입력 검사. 오류 줄은 bad에 모아 「오류 줄 빼고」 또는 「전체 취소」를 고르게 함
+function convertRows(tab, rows, hdr, map, opt={}){
+  const sp=IMP[tab], out=[], probs=[], bad=new Set(), seen=new Map(), sens=new Set(opt.sens||[]);
+  const P=opt.pseudo||{map:new Map(), n:0, prefix:tab==='staff'?'E':'H'};
+  const exist=new Set(opt.mode==='append'?(opt.existing||[]).map(sp.key):[]);
+  const pseudoOf=v=>{ const s=String(v).trim(); if (!P.map.has(s)) P.map.set(s, P.prefix+String(++P.n).padStart(4,'0')); return P.map.get(s); };
+  const lab=k=>(sp.f.find(x=>x[0]===k)||[k,k])[1];
+  for (let i=hdr+1;i<rows.length;i++){
+    const r=rows[i]; if (!r||!r.some(v=>v!=null&&String(v).trim()!=='')) continue;
+    const line=i+1, o={}, err=(k,msg)=>{ probs.push({line,col:k?lab(k):'',msg}); bad.add(line); };
+    for (const [k,label,type] of sp.f){
+      const j=map[k]; let v=(j==null||j<0)?'':r[j]; if (v==null) v='';
+      if (j!=null && sens.has(j) && opt.anonymize && String(v).trim()!=='') v=pseudoOf(v);
+      const raw=String(v).trim();
+      if (type==='date'){ const d=toDate(v); if (raw&&!d) err(k,`날짜 형식 오류 "${raw}"`); o[k]=d; }
+      else if (type==='num'){ const n=num(v); if (raw&&!isFinite(n)) err(k,`숫자가 아님 "${raw}"`); o[k]=isFinite(n)?n:''; }
+      else if (type==='yn'){ const y=yn(v); if (raw&&y!=='Y'&&y!=='N') err(k,`Y/N이 아님 "${raw}"`); o[k]=(y==='Y'||y==='N')?y:''; }
+      else if (type==='group'){ const g=raw.replace(/\s/g,''); if (raw&&!PG_ORDER.includes(g)) err(k,`환자군 이름이 아님 "${raw}"`); o[k]=PG_ORDER.includes(g)?g:''; }
+      else if (type==='type') o[k]=/비상근|시간제|격일|파트|단시간/.test(raw)?'비상근':'상근';
+      else if (type==='emp') o[k]=/위탁/.test(raw)?'위탁업체':/파견/.test(raw)?'파견':/기간제|계약/.test(raw)?'기간제·계약직':'정규직';
+      else o[k]=raw;
+    }
+    Object.entries(sp.def||{}).forEach(([k,d])=>{ if (o[k]===''||o[k]==null) o[k]=d; });
+    if (sp.post) sp.post(o);
+    sp.req.forEach(k=>{ if ((o[k]===''||o[k]==null) && !probs.some(p=>p.line===line&&p.col===lab(k))) err(k,'필수 칸이 비어 있음'); });
+    (sp.order||[]).forEach(([a,b,msg])=>{ if (o[a]&&o[b]&&o[b]<o[a]) err(b,`${msg} (${o[a]} → ${o[b]})`); });
+    const key=sp.key(o);
+    if (seen.has(key)) err('',`중복 — ${seen.get(key)}줄과 같은 자료`); else seen.set(key,line);
+    if (exist.has(key)) err('','이미 들어 있는 자료와 중복');
+    out.push({line,o});
+  }
+  return {out, probs, bad, pseudo:P, ok:out.filter(x=>!bad.has(x.line)).map(x=>x.o)};
+}
+// CSV 읽기: 따옴표·줄바꿈·쉼표/탭/세미콜론, 한글은 UTF-8 또는 EUC-KR(엑셀 기본 저장)
+function decodeText(buf){ const u=new Uint8Array(buf); try{ return new TextDecoder('utf-8',{fatal:true}).decode(u).replace(/^﻿/,''); }catch(e){ return new TextDecoder('euc-kr').decode(u); } }
+function parseCSV(text){
+  const first=(text.split(/\r?\n/)[0]||''), cnt=ch=>first.split(ch).length-1, d=[',','\t',';'].sort((a,b)=>cnt(b)-cnt(a))[0];
+  const rows=[]; let row=[], cell='', q=false;
+  for (let i=0;i<text.length;i++){ const c=text[i];
+    if (q){ if (c==='"'){ if (text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=c; continue; }
+    if (c==='"') q=true; else if (c===d){ row.push(cell); cell=''; } else if (c==='\n'||c==='\r'){ if (c==='\r'&&text[i+1]==='\n') i++; row.push(cell); rows.push(row); row=[]; cell=''; } else cell+=c; }
+  if (cell!==''||row.length){ row.push(cell); rows.push(row); }
+  return rows.map(r=>r.map(v=>v.trim()));
+}
 $('file').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
-  if (dirty&&!confirm('지금 입력한 내용을 파일 내용으로 바꿀까요?')) return;
+  if (hasData()&&!await askConfirm('엑셀 파일 통째로 불러오기',`지금 들어 있는 자료를 「${esc(f.name)}」 내용으로 바꿉니다.`,'바꾸기')) return;
   try{
-    importSheets(await readXlsx(await f.arrayBuffer())); dirty=false; curTab='staff'; syncSettings(); renderAll();
+    importSheets(await readXlsx(await f.arrayBuffer())); delete S.answer; freshView();
     setStatus(`「${f.name}」 불러옴 — 직원 ${S.staff.length}명 · 부재 ${S.absences.length}건 · 카드 ${S.cards.length}건 · 환자 기록 ${S.patientRows.length}건 (이 브라우저 안에서만 읽음)`);
   }catch(err){ console.error(err); setStatus('불러오기 실패: '+err.message,true); }
 };
@@ -1841,7 +1769,7 @@ function buildWorkbook(){
     ['공개정보',[['항목','값'],['공개정보 JSON',S.pub?JSON.stringify(S.pub):'']]],
     ['기준표',[feeColsOf().map(x=>x[1]),...Object.keys(S.fee).sort().map(y=>feeColsOf().map(([k])=>feeCell(S.fee[y],y,k)))]],
     ['통보서',[['적용 분기','의사 등급','간호 등급','간호 통보서 제출(Y/N)'],...Object.entries(S.quarters).filter(([k,q])=>q.docDecl||q.nurDecl||q.notice===false).sort().map(([k,q])=>[k,q.docDecl?Number(q.docDecl):'',q.nurDecl?Number(q.nurDecl):'',q.notice===false?'N':'Y'])]],
-    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['의사 가감률 (신고 → 실제)',pct(r.doc.declRate)+' → '+pct(r.doc.realRate)],['간호 가감률 (신고 → 실제)',pct(r.nur.declRate)+' → '+pct(r.nur.realRate)],['적용 연도·단가',`${r.fee.year}년 ${r.fee.unit}원/점`],['1일 입원료',r.fee.base],['근거','건강보험요양급여비용 2026년 1월판 913~914·917쪽, 정액수가 적용 903쪽 5번, 입원기간 감산 903쪽 4.라, 9인 이상 병실 903쪽 4.마·912쪽'],['비고','등급 가감은 정액수가 환자도 입원료 소정점수(270.04점) 기준 — 2026년 1월판 903쪽 5번']]],
+    ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['적용 기간 입원 연인원(금액 계산)',r.pdays.pd],['입원 연인원 근거',r.pdays.src==='actual'?'적용 기간 실제 합계':r.pdays.src==='partial'?`추정 — 기록 ${r.pdays.cov}일 + 나머지 ${r.pdays.miss}일은 평균`:'추정 — 적용 기간 기록 없음, 평균 × 일수'],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['의사 가감률 (신고 → 실제)',pct(r.doc.declRate)+' → '+pct(r.doc.realRate)],['간호 가감률 (신고 → 실제)',pct(r.nur.declRate)+' → '+pct(r.nur.realRate)],['적용 연도·단가',`${r.fee.year}년 ${r.fee.unit}원/점`],['1일 입원료',r.fee.base],['근거','건강보험요양급여비용 2026년 1월판 913~914·917쪽, 정액수가 적용 903쪽 5번, 입원기간 감산 903쪽 4.라, 9인 이상 병실 903쪽 4.마·912쪽'],['비고','등급 가감은 정액수가 환자도 입원료 소정점수(270.04점) 기준 — 2026년 1월판 903쪽 5번']]],
     ['인원산정',[['구분','직원ID','이름','직종','신고 인정','실제 인정','사유'],...r.rows.map(x=>[x.cat,x.id,x.name,x.job,isFinite(x.decl)?Math.round(x.decl*1000)/1000:'',Math.round(x.real*1000)/1000,x.note])]],
     ['1_직원명부',[STAFF_COLS.map(c=>({spec:'전문의(Y/N)',type:'신고형태(상근/비상근)',hours:'실제 주당 근무시간',days:'실제 주당 근무일수',license:'면허 확인(Y/N)',contract:'계약기간(개월)'}[c.k]||c.h)),...S.staff.map(p=>STAFF_COLS.map(c=>p[c.k]))]],
     ['2_부재기록',[['직원ID','시작일','종료일','연속 일수','사유'],...S.absences.map(a=>{const s=dval(a.start),e=dval(a.end);return [a.id,a.start,a.end,isFinite(s)&&isFinite(e)?Math.round((e-s)/DAY)+1:'',a.reason];})]],
@@ -1851,6 +1779,10 @@ function buildWorkbook(){
     ['6_환자입원',[['환자ID(가명)','환자군','입원일','퇴원일','청구 시 합산한 이전 입원일수','입원기간 감산 적용(Y/N)','병실 인원','9인 이상 병실 감산 적용(Y/N)','메모'],...S.inpatients.map(p=>[p.pid,p.group,p.admit,p.discharge,p.prior,p.stayCut,p.room,p.roomCut,p.memo])]],
     ['5_분기신고',[['적용 분기','의사 신고 등급','간호 신고 등급','간호 분기 통보서 제출(Y/N)','장비 사용 가능(Y/N)','간호사 비율 가산 청구(Y/N)','필요인력 보상 청구(Y/N)','영양사 가산 청구(Y/N)','조리사 가산 청구(Y/N)','입원환자 수 직접 입력'],...Object.entries(S.quarters).map(([k,q])=>[k,q.docDecl,q.nurDecl,YN(q.notice),YN(q.equip),YN(q.cNurse),YN(q.cNeed),YN(q.cDietY),YN(q.cDietC),q.manualP])]],
   ];
+  return wbFrom(sh);
+}
+// 시트 목록 [[이름, 행들], …] → xlsx Blob
+function wbFrom(sh){
   return zip([
     ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sh.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
@@ -1860,14 +1792,160 @@ function buildWorkbook(){
     ...sh.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(s[1])]),
   ]);
 }
+// [12] 탭별 빈 표준 양식: 머리글만 있는 자료 시트 + 작성 안내 시트. 머리글이 표준 열 이름이라 가져올 때 자동으로 맞춰짐
+function templateSheets(tab){
+  const sp=IMP[tab], label=TABLES[tab].label;
+  const guide=[['세이프클레임 빈 양식 — '+label],[''],['열 이름','필수','형식','비슷한 열 이름(이렇게 써도 자동 연결)'],...sp.f.map(([k,l,t,syn])=>[l, sp.req.includes(k)?'필수':'', IMP_TYPE_TXT[t]||'글자', (syn||[]).slice(0,6).join(', ')]),[''],
+    ['작성 방법','첫 줄 머리글은 그대로 두고 둘째 줄부터 한 줄에 한 건씩 채우세요. 열 순서·이름이 달라도 「엑셀·CSV 가져오기」의 열 맞추기에서 연결할 수 있습니다.'],
+    ['날짜','2026-03-01, 2026.3.1, 20260301 모두 됩니다. 2월 30일처럼 없는 날은 오류로 표시합니다.'],
+    ['개인정보', sp.pt?'환자 이름·주민번호는 넣지 마세요. 환자ID는 병원 안에서만 아는 번호(가명)로 쓰세요. 들어오면 경고하고 번호로 바꿀 수 있습니다.':'주민번호는 넣지 마세요. 들어오면 경고합니다.'],
+    ['처리','이 파일은 세이프클레임 화면의 이 컴퓨터 브라우저 안에서만 읽습니다. 서버로 보내지 않습니다.']];
+  return [[sp.sheet,[sp.f.map(x=>x[1])]],['작성 안내',guide]];
+}
+function templateWorkbook(tab){ return wbFrom(templateSheets(tab)); }
 $('btnExport').onclick=()=>{
   const url=URL.createObjectURL(buildWorkbook()), a=document.createElement('a');
   a.href=url; a.download=`세이프클레임_판정결과_${S.year}Q${S.q}_${new Date().toISOString().slice(0,10)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000); dirty=false; setStatus('결과를 엑셀로 내려받았습니다 (이 컴퓨터에만 저장). 이 파일을 다시 불러오면 입력값이 그대로 복원됩니다.');
 };
 
+/* ===================== [12] 확인 창 · 초기화 · 백업 · 양식 · 탭별 가져오기 화면 ===================== */
+function saveBlob(blob, name){ const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); }
+function modalOpen(html){ $('mbody').innerHTML=html; $('modal').hidden=false; const f=$('mbody').querySelector('[data-a="ok"],button.primary'); if (f) f.focus(); }
+function modalClose(){ $('modal').hidden=true; $('mbody').innerHTML=''; $('mbody').onclick=null; }
+document.addEventListener('keydown',e=>{ if (e.key==='Escape' && !$('modal').hidden){ const b=$('mbody').querySelector('[data-a="no"],[data-a="cancel"]'); if (b) b.click(); } });
+// 브라우저 기본 확인창 대신 쓰는 확인 창 (취소가 기본)
+function askConfirm(title, msg, ok='확인', danger=false){
+  return new Promise(res=>{ modalOpen(`<h3>${esc(title)}</h3><div style="font-size:.9rem;line-height:1.6">${msg}</div><div class="acts"><button data-a="no">취소</button><button data-a="ok" class="${danger?'danger solid':'primary'}">${esc(ok)}</button></div>`);
+    $('mbody').onclick=e=>{ const b=e.target.closest('[data-a]'); if (!b) return; modalClose(); res(b.dataset.a==='ok'); }; });
+}
+function answerBtn(){ $('btnAnswer').hidden=!(S.answer&&S.answer.length); }
+
+// 전체 초기화: 확인 두 번
+$('btnResetAll').onclick=async()=>{
+  const n=DATA_TABS.reduce((s,k)=>s+S[k].length,0), nq=qsCount();
+  if (!await askConfirm('전체 초기화 (1/2)', `다음을 모두 지웁니다: 직원명부 · 부재기록 · 법인카드 · 입원환자 수 · 환자별 입원 · 환자군 · 분기별 통보서와 청구 항목 · 공개정보 · 판정결과.<br>지금 자료 <b>${n.toLocaleString('ko-KR')}건</b>, 분기 설정 ${nq}개.<br><span class="small">연도별 기준표(단가·점수)와 등급별 가감률은 지우지 않습니다.</span>`, '다음', true)) return;
+  if (!await askConfirm('전체 초기화 (2/2) — 마지막 확인', '지운 자료는 되돌릴 수 없습니다. 필요하면 취소하고 먼저 「전체 백업 저장」을 누르세요.<br><b>정말 모두 지울까요?</b>', '모두 지우기', true)) return;
+  resetAll(S); freshView(); renderPubCard(); setPubStatus('');
+  setStatus(`전체 초기화했습니다 — 자료 ${n.toLocaleString('ko-KR')}건과 분기 설정 ${nq}개를 지웠습니다. 연도별 기준표는 그대로입니다.`);
+};
+// 탭별 초기화
+$('btnTabReset').onclick=async()=>{ const T=TABLES[curTab], n=(S[curTab]||[]).length; if (!n){ setStatus(`${T.label} 탭은 이미 비어 있습니다.`); return; }
+  if (!await askConfirm(`${T.label} 비우기`, `${T.label} <b>${n.toLocaleString('ko-KR')}행</b>을 지웁니다. 다른 탭과 연도별 기준표는 그대로입니다.`, '비우기', true)) return;
+  resetTab(S,curTab); tPage[curTab]=0; if (curTab==='pgroups') curPg=0; dirty=true; renderAll(); setStatus(`${T.label} ${n.toLocaleString('ko-KR')}행을 지웠습니다.`); };
+$('btnQReset').onclick=async()=>{ const n=qsCount(); if (!n){ setStatus('통보서·청구 항목이 이미 비어 있습니다.'); return; }
+  if (!await askConfirm('통보서·청구 항목 비우기', `분기 ${n}개의 통보서 등급 · 청구 중인 가산 항목 · 직접 입력한 환자 수를 지웁니다.`, '비우기', true)) return;
+  resetTab(S,'quarters'); dirty=true; allRes=null; $('allSection').hidden=true; syncSettings(); renderResults(); setStatus(`분기 ${n}개의 통보서·청구 항목을 지웠습니다.`); };
+
+// 전체 백업
+$('btnBackup').onclick=()=>{ const b=makeBackup(S), n=Object.values(b.counts).reduce((a,c)=>a+c,0);
+  saveBlob(new Blob([JSON.stringify(b)],{type:'application/json'}), `세이프클레임_전체백업_${new Date().toISOString().slice(0,10)}.json`);
+  dirty=false; setStatus(`전체 백업을 저장했습니다 — 자료 ${n.toLocaleString('ko-KR')}건 + 분기 설정·기준표·공개정보 (이 컴퓨터에만 저장, 직원·환자 정보가 들어 있으니 병원 안에서만 보관).`); };
+$('backupFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if (!fl) return;
+  try{ const o=JSON.parse(await fl.text()); if (!o||o.kind!=='safeclaim-backup') throw new Error('세이프클레임 전체 백업 파일이 아닙니다.');
+    if (hasData()&&!await askConfirm('백업 불러오기', `지금 자료를 지우고 「${esc(fl.name)}」(${esc(String(o.savedAt||'').slice(0,10))} 저장)으로 바꿉니다.`, '바꾸기')) return;
+    restoreBackup(S,o); freshView(); renderPubCard(); const n=DATA_TABS.reduce((s,k)=>s+S[k].length,0);
+    setStatus(`백업을 불러왔습니다 — 자료 ${n.toLocaleString('ko-KR')}건, 분기 설정 ${qsCount()}개${S.pub?', 공개정보 포함':''} (「${fl.name}」)`); }
+  catch(err){ setStatus('백업을 불러오지 못했습니다: '+err.message,true); } };
+
+// 빈 표준 양식
+$('btnTpl').onclick=()=>{ if (!IMP[curTab]) return; saveBlob(templateWorkbook(curTab), `세이프클레임_빈양식_${IMP[curTab].sheet}.xlsx`); setStatus(`「${TABLES[curTab].label}」 빈 양식을 내려받았습니다. 병원에 보내 채워 달라고 한 뒤 「${TABLES[curTab].label} 엑셀·CSV 가져오기」로 넣으세요.`); };
+
+// 탭별 가져오기: 파일 → 열 맞추기 → 입력 검사 → 넣기
+const MAPS_KEY='safeclaim.columnMaps.v1';   // 병원별 열 연결(열 이름만 저장, 자료 내용은 저장 안 함)
+function loadMaps(){ try{ return JSON.parse(localStorage.getItem(MAPS_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function saveMaps(all){ try{ localStorage.setItem(MAPS_KEY, JSON.stringify(all)); return true; }catch(e){ return false; } }
+let IMPST=null;
+async function readTableFile(fl){
+  if (/\.(csv|txt)$/i.test(fl.name)) return {[fl.name.replace(/\.\w+$/,'')]: parseCSV(decodeText(await fl.arrayBuffer()))};
+  return await readXlsx(await fl.arrayBuffer());
+}
+$('tabFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if (!fl||!IMP[curTab]) return;
+  if (!$('modal').hidden) return;
+  try{ const sheets=await readTableFile(fl); const names=Object.keys(sheets).filter(n=>(sheets[n]||[]).some(r=>r&&r.length)); if (!names.length) throw new Error('읽을 표가 없습니다.');
+    const tab=curTab, lab=TABLES[tab].label, base=IMP[tab].sheet.replace(/^\d+_/,'');
+    const sheet=names.find(n=>n.includes(base)||n.includes(lab))||names[0];
+    const lastHosp=localStorage.getItem('safeclaim.lastHosp')||'';
+    IMPST={tab, fname:fl.name, sheets, names, sheet, hosp:(S.pub&&S.pub.name)||lastHosp, mode:S[tab].length?'append':'replace', anonymize:true};
+    impSetSheet(sheet, true); impRender(); }
+  catch(err){ console.error(err); setStatus('파일을 읽지 못했습니다: '+err.message,true); } };
+function impSetSheet(name, first){ const st=IMPST; st.sheet=name; st.rows=(st.sheets[name]||[]).map(r=>Array.from(r||[],v=>v==null?'':v)); st.hdr=detectHeader(st.rows); impSetHeader(st.hdr, first); }
+function impSetHeader(h){ const st=IMPST; st.hdr=Math.max(0,Math.min(h,st.rows.length-1)); st.headers=(st.rows[st.hdr]||[]).map(v=>String(v==null?'':v).trim());
+  const saved=st.hosp&&(loadMaps()[st.hosp]||{})[st.tab]; const fromSaved=saved?mapFromSaved(saved,st.headers):{};
+  st.auto=suggestMap(st.tab, st.headers); st.map=Object.keys(fromSaved).length?Object.assign({},st.auto,fromSaved):Object.assign({},st.auto); st.usedSaved=Object.keys(fromSaved).length; }
+function impSens(){ const st=IMPST; return sensitiveCols(st.tab, st.headers, st.rows, st.hdr, st.map); }
+function impRender(){
+  const st=IMPST, sp=IMP[st.tab], lab=TABLES[st.tab].label, sens=impSens(), maps=loadMaps(), hosps=Object.keys(maps).sort();
+  const dataN=st.rows.slice(st.hdr+1).filter(r=>r&&r.some(v=>String(v).trim()!=='')).length;
+  const opts=j=>`<option value="">— 연결 안 함 —</option>`+st.headers.map((h,i)=>h?`<option value="${i}"${j===i?' selected':''}>${esc(h)}</option>`:'').join('');
+  const pv=j=>{ if (j==null) return ''; const v=[]; for (let i=st.hdr+1;i<st.rows.length&&v.length<3;i++){ const x=st.rows[i]&&st.rows[i][j]; if (x!==''&&x!=null) v.push(sens.some(s=>s.j===j)&&st.anonymize?'(번호로 바뀜)':String(x)); } return v.join(' · '); };
+  const sensSet=new Set(sens.map(s=>s.j));
+  modalOpen(`<h3>${esc(lab)} 가져오기 — 열 맞추기</h3>
+    <div class="row">파일 <b>${esc(st.fname)}</b>${st.names.length>1?` · 시트 <select id="impSheet">${st.names.map(n=>`<option${n===st.sheet?' selected':''}>${esc(n)}</option>`).join('')}</select>`:''} · 머리글 <input type="number" id="impHdr" min="1" value="${st.hdr+1}" style="width:58px">번째 줄 · 자료 <b>${dataN.toLocaleString('ko-KR')}줄</b></div>
+    <div class="row">병원(양식 이름) <input type="text" id="impHosp" list="impHospList" value="${esc(st.hosp)}" placeholder="예: OO요양병원" style="width:210px"><datalist id="impHospList">${hosps.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
+      <button id="impLoadMap" style="font-size:.8rem;padding:3px 9px">저장된 연결 불러오기</button>
+      <span class="small">${st.usedSaved?`저장된 「${esc(st.hosp)}」 연결 ${st.usedSaved}개를 썼습니다.`:'가져오기를 마치면 이 병원 이름으로 연결을 저장해 다음에 다시 씁니다 (열 이름만 저장).'}</span></div>
+    ${sens.length?`<div class="warnbox">⚠ <b>개인정보로 보이는 열</b>: ${sens.map(s=>`「${esc(s.h)}」(${s.why})`).join(', ')}<br><label><input type="checkbox" id="impAnon"${st.anonymize?' checked':''}> 연결한 열의 값은 <b>번호로 바꿔서</b> 가져오기 (권장 — 원래 값은 저장하지 않음)</label><br><span class="small">연결하지 않은 열은 아예 읽지 않습니다. 처리는 이 브라우저 안에서만 합니다.</span></div>`:''}
+    <div class="mapwrap"><table class="map"><thead><tr><th>우리 항목</th><th>필수</th><th>파일의 열</th><th>미리보기 (앞 3줄)</th></tr></thead><tbody>${sp.f.map(([k,l,t])=>{ const j=st.map[k]; const auto=st.auto[k]!=null&&st.auto[k]===j;
+      return `<tr class="${sp.req.includes(k)?'req':''} ${j==null?'unset':''}"><td>${esc(l)}<br><span class="small">${IMP_TYPE_TXT[t]||''}</span></td><td>${sp.req.includes(k)?'<span class="pill r">필수</span>':''}</td><td><select data-mk="${k}">${opts(j)}</select>${j!=null?(auto?' <span class="small" style="color:var(--green)">자동 추천</span>':''):''}${j!=null&&sensSet.has(j)?' <span class="pill r">개인정보</span>':''}</td><td class="pv">${esc(pv(j))}</td></tr>`; }).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px">넣는 방식 <label><input type="radio" name="impMode" value="append"${st.mode==='append'?' checked':''}> 기존 데이터에 추가 (지금 ${S[st.tab].length.toLocaleString('ko-KR')}행)</label> <label><input type="radio" name="impMode" value="replace"${st.mode==='replace'?' checked':''}> 지우고 교체</label></div>
+    <div class="acts"><button data-a="cancel">취소</button><button data-a="check" class="primary">검사하고 가져오기</button></div>`);
+  const m=$('mbody');
+  m.onclick=e=>{ const b=e.target.closest('[data-a]'); if (b){ if (b.dataset.a==='cancel'){ modalClose(); IMPST=null; setStatus('가져오기를 취소했습니다.'); } else if (b.dataset.a==='check') impCheck(); return; }
+    if (e.target.id==='impLoadMap'){ st.hosp=$('impHosp').value.trim(); impSetHeader(st.hdr); impRender(); if (!st.usedSaved) setStatus(st.hosp?`「${st.hosp}」에 저장된 ${lab} 연결이 없습니다.`:'병원 이름을 넣으세요.'); } };
+  m.onchange=e=>{ const el=e.target;
+    if (el.dataset.mk){ st.map[el.dataset.mk]=el.value===''?null:+el.value; impRender(); }
+    else if (el.id==='impSheet'){ impSetSheet(el.value); impRender(); }
+    else if (el.id==='impHdr'){ impSetHeader((+el.value||1)-1); impRender(); }
+    else if (el.id==='impAnon'){ st.anonymize=el.checked; impRender(); }
+    else if (el.name==='impMode') st.mode=el.value;
+    else if (el.id==='impHosp') st.hosp=el.value.trim(); };
+}
+function impCheck(){
+  const st=IMPST, sp=IMP[st.tab], lab=TABLES[st.tab].label; st.hosp=($('impHosp')||{}).value?.trim()||st.hosp;
+  const miss=sp.req.filter(k=>st.map[k]==null&&!(st.tab==='patientRows'&&k==='end'));
+  if (miss.length){ setStatus(`필수 항목을 연결하세요: ${miss.map(k=>sp.f.find(x=>x[0]===k)[1]).join(', ')}`,true); const sel=$('mbody').querySelector(`[data-mk="${miss[0]}"]`); if (sel){ sel.focus(); sel.closest('tr').scrollIntoView({block:'center'}); } return; }
+  const sens=impSens();
+  const res=convertRows(st.tab, st.rows, st.hdr, st.map, {mode:st.mode, existing:S[st.tab], sens:sens.map(s=>s.j), anonymize:st.anonymize});
+  st.res=res; st.sensN=sens.length;
+  if (!res.probs.length){ impApply(); return; }
+  const lines=[...res.bad].length, okN=res.ok.length, LIM=300;
+  modalOpen(`<h3>${esc(lab)} 가져오기 — 입력 검사</h3>
+    <div class="warnbox">문제 <b>${res.probs.length.toLocaleString('ko-KR')}건</b> (${lines.toLocaleString('ko-KR')}줄). 문제없는 줄 <b>${okN.toLocaleString('ko-KR')}</b> / 전체 ${res.out.length.toLocaleString('ko-KR')}줄.</div>
+    <div class="problist"><table class="map"><thead><tr><th>파일 줄</th><th>열</th><th>문제</th></tr></thead><tbody>${res.probs.slice(0,LIM).map(p=>`<tr><td>${p.line}</td><td>${esc(p.col)}</td><td>${esc(p.msg)}</td></tr>`).join('')}${res.probs.length>LIM?`<tr><td colspan="3">… 나머지 ${res.probs.length-LIM}건</td></tr>`:''}</tbody></table></div>
+    <div class="acts"><button data-a="back">열 맞추기로 돌아가기</button><button data-a="cancel">전체 취소</button><button data-a="skip" class="primary"${okN?'':' disabled'}>오류 ${lines.toLocaleString('ko-KR')}줄 빼고 ${okN.toLocaleString('ko-KR')}줄 가져오기</button></div>`);
+  $('mbody').onchange=null;
+  $('mbody').onclick=e=>{ const b=e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a==='back') impRender(); else if (b.dataset.a==='cancel'){ modalClose(); IMPST=null; setStatus(`${lab} 가져오기를 모두 취소했습니다 (아무것도 바뀌지 않음).`); } else if (b.dataset.a==='skip') impApply(); };
+}
+function impApply(){
+  const st=IMPST, res=st.res, lab=TABLES[st.tab].label, rows=res.ok, skipped=res.bad.size;
+  S[st.tab] = st.mode==='replace' ? rows : S[st.tab].concat(rows);
+  let saved=false; if (st.hosp){ const all=loadMaps(); (all[st.hosp]=all[st.hosp]||{})[st.tab]=mapToSaved(st.map, st.headers); all[st.hosp]._saved=new Date().toISOString().slice(0,10); saved=saveMaps(all); try{ localStorage.setItem('safeclaim.lastHosp',st.hosp); }catch(e){} }
+  delete S.answer; answerBtn(); dirty=true; tPage[st.tab]=0; if (st.tab==='pgroups') curPg=0; modalClose(); IMPST=null; renderAll();
+  setStatus(`「${st.fname}」에서 ${lab} ${rows.length.toLocaleString('ko-KR')}행을 ${st.mode==='replace'?'교체해':'추가해'} 넣었습니다${skipped?` · 오류 ${skipped}줄 제외`:''}${res.pseudo.n?` · 개인정보 ${res.pseudo.n}개 값을 번호로 바꿈`:''}${saved?` · 「${st.hosp}」 열 연결 저장`:''} (이 브라우저 안에서만 처리)`);
+}
+
+// 정답표 대조 (가상 예시 데이터)
+$('btnAnswer').onclick=async()=>{ if (!S.answer||typeof compareAnswer!=='function') return;
+  const box=$('answerBox'); box.hidden=false; box.innerHTML='<p class="note" style="margin:0">정답표와 대조하는 중… <b id="ansProg">0 / 20</b></p><div class="progress"><div id="ansBar"></div></div>';
+  const t0=performance.now();
+  const r=await compareAnswer(S, S.answer, async(i,n)=>{ $('ansProg').textContent=`${i} / ${n} 분기`; $('ansBar').style.width=(i/n*100)+'%'; await new Promise(ok=>setTimeout(ok,0)); });
+  const ms=Math.round(performance.now()-t0), pct=r.amtN?(r.amtOK/r.amtN*100).toFixed(1):'–', good=r.ok===r.total&&!r.fp.length&&r.amtOK===r.amtN;
+  window.__answer={total:r.total, ok:r.ok, missed:r.missed.length, wrong:r.wrong.length, fp:r.fp.length, amtN:r.amtN, amtOK:r.amtOK, expAmt:r.expAmt, gotAmt:r.gotAmt, ms};
+  const list=(t,a,f)=>a.length?`<details><summary>${t} ${a.length}건</summary><ul class="small">${a.slice(0,50).map(f).join('')}</ul></details>`:'';
+  box.innerHTML=`<div class="${good?'okbox':'warnbox'}" style="margin:0 0 6px"><b>정답표 대조 ${good?'— 모두 일치':'— 차이 있음'}</b> (2022~2026년 20개 분기, ${(ms/1000).toFixed(1)}초)</div>
+    정답 <b>${r.total}</b>건 · 맞힘 <b>${r.ok}</b> · 놓침 <b>${r.missed.length}</b> · 판정 종류 다름 <b>${r.wrong.length}</b> · 잘못 잡음 <b>${r.fp.length}</b> · 금액 일치 <b>${r.amtOK}/${r.amtN}</b> (${pct}%)<br>
+    <span class="small">정답 금액 ${won(r.expAmt)} · 도구 금액 ${won(r.gotAmt)} — 가상 예시 데이터를 고치지 않았을 때만 의미가 있습니다.</span>
+    ${list('놓친 항목',r.missed,a=>`<li>${esc(a.type)} · ${esc(a.key)}</li>`)}${list('판정 종류 다름',r.wrong,x=>`<li>${esc(x.a.key)}: 정답 ${x.a.kind} / 도구 ${x.g.kind}</li>`)}${list('잘못 잡은 항목',r.fp,x=>`<li>${esc(x.key)}</li>`)}${list('금액 다름',r.amtBad,x=>`<li>${esc(x.a.key)}: 정답 ${won(x.a.amount)} / 도구 ${won(x.g.amt)}</li>`)}`;
+  setStatus(`정답표 대조: 맞힘 ${r.ok}/${r.total} · 놓침 ${r.missed.length} · 잘못 잡음 ${r.fp.length} · 금액 일치 ${r.amtOK}/${r.amtN}`);
+};
+
 /* ===================== 시작 ===================== */
-emptyState(); syncSettings(); loadBig();
+// [12] 기본 시작은 빈 상태 (가상 예시는 버튼을 누를 때만 sample-data.js에서 불러옴)
+emptyState(); syncSettings(); renderAll(); answerBtn();
+setStatus('빈 상태로 시작했습니다. 5번 「입력 데이터」 탭마다 엑셀·CSV를 가져오거나, 가상 예시 데이터를 눌러 보세요.');
+window.__ready=Math.round(performance.now());
 </script>
 </body>
 </html>

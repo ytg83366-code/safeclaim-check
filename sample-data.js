@@ -124,6 +124,29 @@ function genSample(){
   cards.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   MOD_BY['N007'].excl.push([D('2024-08-05'),D('2024-08-22')]);   // 카드 규칙 5: 연속 부재 추정 기간도 인력에서 제외
 
+  // ---------- 근무표 (간호부: 간호사·간호조무사, 2022~2026년 평일) ----------
+  // 직원명부의 주당 일수·시간대로 근무하고 부재기록 날은 기록 없음. 심은 사례:
+  // N003 2025-03-15~06-14 기록 없음 · N004 2024년 주 4일 · NP1 2023년 주 3일 · N005 2022년 하반기 외래 근무
+  // N006 병가 중 2023-10-16 근무 기록 · NQ1 퇴사(2023-03-31) 후 2023-04-20 근무 기록 · 직원명부에 없는 NX9
+  const shifts=[];
+  const SH_PLANT={none:['N003',D('2025-03-15'),D('2025-06-14')], four:['N004',D('2024-01-01'),D('2024-12-31')], three:['NP1',D('2023-01-01'),D('2023-12-31')], out:['N005',D('2022-07-01'),D('2022-12-31')]};
+  for (const p of staff){ if (!/간호/.test(p.job)) continue;
+    const h0=Math.max(D(p.hire),START), q0=Math.min(isFinite(D(p.quit))?D(p.quit):INF,END), dw=+p.days||5, perDay=round2((+p.hours||40)/dw);
+    for (let t=h0;t<=q0;t+=DAY){
+      const wd=(new Date(t).getUTCDay()+6)%7; let days=dw;
+      if (p.id===SH_PLANT.none[0]&&t>=SH_PLANT.none[1]&&t<=SH_PLANT.none[2]) continue;
+      if (p.id===SH_PLANT.four[0]&&t>=SH_PLANT.four[1]&&t<=SH_PLANT.four[2]) days=4;
+      if (p.id===SH_PLANT.three[0]&&t>=SH_PLANT.three[1]&&t<=SH_PLANT.three[2]) days=3;
+      if (wd>=days||absOn(p.id,t)) continue;
+      const dept=(p.id===SH_PLANT.out[0]&&t>=SH_PLANT.out[1]&&t<=SH_PLANT.out[2])?'외래':(p.realPlace||'병동');
+      shifts.push({id:p.id,date:dstr(t),kind:'근무',start:'09:00',end:`${String(Math.floor(9+perDay+(perDay>=8?1:0))).padStart(2,'0')}:00`,hours:perDay,dept,memo:''});
+    }
+  }
+  shifts.push({id:'N006',date:'2023-10-16',kind:'근무',start:'09:00',end:'18:00',hours:8,dept:'병동',memo:'심은 사례: 병가 중 근무 기록'});
+  shifts.push({id:'NQ1',date:'2023-04-20',kind:'근무',start:'09:00',end:'18:00',hours:8,dept:'병동',memo:'심은 사례: 퇴사 후 근무 기록'});
+  shifts.push({id:'NX9',date:'2024-05-10',kind:'근무',start:'22:00',end:'07:00',hours:'',dept:'병동',memo:'심은 사례: 직원명부에 없는 ID'});
+  shifts.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id<b.id?-1:a.id>b.id?1:0);
+
   // ---------- 환자 (입원·재입원·병실·환자군) ----------
   const losDraw=()=>{ const r=rnd(); return r<0.45?ri(20,120):r<0.85?ri(121,320):ri(321,800); };
   const stays=[]; let pidSeq=0; const newPid=()=>'P'+String(++pidSeq).padStart(5,'0');
@@ -214,6 +237,35 @@ function genSample(){
     bon('needStaff',needOK,qs.cNeed,fee.need,`상근 직종 ${m.types.length}개`);
     bon('dietY',m.diet.y>=2,qs.cDietY,null,`영양사 ${m.diet.y}명`); bon('dietC',m.diet.c>=2,qs.cDietC,null,`조리사 ${m.diet.c}명`);
   }
+  // 근무표 정답: 판정 엔진과 따로, 생성한 근무표에서 같은 규칙을 직접 계산 (근무표가 있는 직군 = 간호부)
+  { const SHT={shiftNone:'근무표: 근무 기록 없음',shiftFull:'근무표: 상근 시간 미달',shiftGap:'근무표: 시간 불일치',shiftPlace:'근무표: 배치 불일치',shiftOnAbs:'근무표: 부재 중 근무',shiftOutEmp:'근무표: 재직 기간 밖',shiftUnknown:'근무표: 명부에 없는 ID'};
+    const PL={shiftNone:'N003',shiftFull:'N004',shiftGap:'NP1',shiftPlace:'N005',shiftOnAbs:'N006',shiftOutEmp:'NQ1',shiftUnknown:'NX9'};
+    const known=new Set(staff.map(p=>p.id)), byS={}; let c0=INF, c1=-INF;
+    shifts.forEach(r=>{ const t=D(r.date); if (t<c0) c0=t; if (t>c1) c1=t; if (known.has(r.id)) (byS[r.id]=byS[r.id]||[]).push({t,h:r.hours===''?9:+r.hours,dept:r.dept}); });
+    const keys=new Set(), SE=(rule,kind,id,date,target,period,quarter,note)=>{ const key=`${rule}|${id}|${date}`; if (keys.has(key)) return; keys.add(key); EXPECT({type:SHT[rule],rule,kind,amount:null,key,target,period,quarter,planted:PL[rule]===id?SHT[rule]:'',note}); };
+    for (const Q of QS){
+      const inW=t=>(t>=Q.ps&&t<=Q.pe)||(t>=Q.qs&&t<=Q.qe), per=dstr(Q.ps)+' ~ '+dstr(Q.pe);
+      let inPeriod=0; for (const id in byS) for (const x of byS[id]) if (x.t>=Q.ps&&x.t<=Q.pe) inPeriod++;
+      for (const p of staff){ if (!/간호/.test(p.job)) continue;
+        const L=byS[p.id]||[], hire=D(p.hire), quit=D(p.quit), abs=absBy[p.id]||[], tg=`${p.name} (${p.id})`;
+        const from=Math.max(Q.ps,c0,isFinite(hire)?hire:-INF), to=Math.min(Q.pe,c1,isFinite(quit)?quit:INF), inP=L.filter(x=>x.t>=Q.ps&&x.t<=Q.pe);
+        if (to>=from){
+          let wk=0; for (let t=from;t<=to;t+=DAY){ if (abs.some(([s,e])=>t>=s&&t<=e)) continue; wk++; }
+          if (inPeriod>0 && !inP.length && wk>0) SE('shiftNone','risk',p.id,dstr(Q.ps),tg,per,Q.key,`근무 가능일 ${wk}일, 기록 0건`);
+          const hs=inP.filter(x=>x.t>=from&&x.t<=to), sum=hs.reduce((a,x)=>a+x.h,0);
+          if (inP.length && wk>=28 && hs.length){ const avg=round2(sum/wk*7);
+            if (p.type==='상근' && avg<36) SE('shiftFull','risk',p.id,dstr(Q.ps),tg,per,Q.key,`주 ${avg}시간`);
+            else if (p.hours!==''&&isFinite(+p.hours)&&Math.abs(avg-p.hours)>=4) SE('shiftGap','warn',p.id,dstr(Q.ps),tg,per,Q.key,`주 ${avg}시간 / 명부 ${p.hours}시간`); }
+          if (String(p.declPlace||'').includes('병동') && (!String(p.realPlace||'').trim()||String(p.realPlace).includes('병동'))){
+            let tot=0, ward=0; inP.forEach(x=>{ if (!x.dept||!(x.h>0)) return; tot+=x.h; if (x.dept.includes('병동')) ward+=x.h; });
+            if (tot>0 && ward/tot<0.5) SE('shiftPlace','risk',p.id,dstr(Q.ps),tg,per,Q.key,`병동 ${Math.round(ward/tot*100)}%`); }
+        }
+        const onAbs=L.filter(x=>x.h>0&&inW(x.t)&&abs.some(([s,e])=>x.t>=s&&x.t<=e)); if (onAbs.length) SE('shiftOnAbs','warn',p.id,dstr(onAbs[0].t),tg,dstr(onAbs[0].t),'',`${onAbs.length}일`);
+        const out=L.filter(x=>x.h>0&&inW(x.t)&&((isFinite(hire)&&x.t<hire)||(isFinite(quit)&&x.t>quit))); if (out.length) SE('shiftOutEmp','warn',p.id,dstr(out[0].t),tg,dstr(out[0].t),'',`${out.length}일`);
+      }
+      const unk={}; shifts.forEach(r=>{ if (!known.has(r.id)&&inW(D(r.date))&&!unk[r.id]) unk[r.id]=r.date; });
+      for (const id in unk) SE('shiftUnknown','warn',id,unk[id],id,unk[id],'','직원명부에 없음');
+    } }
   // 직원 상시 항목 (재직 기간이 2022~2026 분기 창에 걸치는 직원)
   const RULE_OF={'상근 신고 근무시간 미달':'fulltime','시간제 요건 미달':'parttime','3개월 미만 계약':'contract','병동 신고·실제 외래':'ward','간호감독 전담 신고':'nurseRole','위탁 조리사':'dietOut','면허 미확인':'license'};
   MOD.filter(m=>m.plant&&RULE_OF[m.plant]).forEach(m=>EXPECT({type:m.plant,rule:RULE_OF[m.plant],kind:'risk',amount:null,key:`${RULE_OF[m.plant]}|${m.id}`,target:`${m.p.name} (${m.id})`,period:`${m.p.hire} ~ ${m.p.quit||'재직'}`,quarter:'상시',planted:m.plant,note:''}));
@@ -241,7 +293,7 @@ function genSample(){
       if (s.docd>s.truth) EXPECT({type:'기록 미비',rule:'pgRec',kind:'warn',amount:s.claim<s.docd?(pr2(s.claim)-pr2(s.docd))*pd:null,...pq('pgRec'),note:'기록 보완 안 하면 환수 가능'});
       if (s.fields.adlAct==='Y') EXPECT({type:'ADL 활동 가산 요건 미충족',rule:'adlAct',kind:'risk',amount:Math.round(fee.adlPt*fee.unit*pd),...pq('adlAct'),note:'하루 3회'});
   } }
-  return {data:{staff,absences,cards,patientRows,inpatients,pgroups,quarters,prices:defaultPrices(),fee:defaultFee(),km:30,cats:'골프|리조트|스키|여행|면세',year:2026,q:4}, answer};
+  return {data:{staff,absences,shifts,cards,patientRows,inpatients,pgroups,quarters,prices:defaultPrices(),fee:defaultFee(),km:30,cats:'골프|리조트|스키|여행|면세',year:2026,q:4}, answer};
 }
 /* ===================== GENERATOR END ===================== */
 

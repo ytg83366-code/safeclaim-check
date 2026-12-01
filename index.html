@@ -600,6 +600,67 @@ function cardAnalysis(S, byId){
   return {F, blocks};
 }
 
+/* ===== 근무표: 실제 근무 기록 ↔ 직원명부·인력 신고 대조 =====
+   근무 구분이 휴무·연차·병가 등이면 근무시간 0. 시간은 「근무시간」 칸, 없으면 시작~종료 시각(밤샘은 다음날까지)으로 계산.
+   주 평균 = 산정 기간 근무시간 합 ÷ 근무 가능일(재직일 − 부재기록·휴가 기록일) × 7 */
+const SHIFT_OFF = /휴무|비번|오프|^off$|연차|월차|휴가|병가|휴직|결근|공가|경조/i;
+const SHIFT_LEAVE = /연차|월차|휴가|병가|휴직|공가|경조/;
+const SHIFT_MIN_FULL = 36;   // 상근 신고인데 근무표 주 평균이 40시간의 90%(36시간) 미만이면 환수 위험
+const SHIFT_GAP = 4;         // 직원명부 「실제 주당 근무시간」과 4시간 이상 다르면 주의
+function hm(v){ if (v==null||v==='') return NaN; if (typeof v==='number'||/^0?\.\d+$/.test(String(v).trim())){ const n=Number(v); if (n>=0&&n<1) return n*24; }
+  const m=String(v).trim().match(/^(\d{1,2})(?:[:시.]?(\d{2}))?/); if (!m) return NaN; const h=+m[1], mi=+(m[2]||0); return h<=24&&mi<60 ? h+mi/60 : NaN; }
+const hmStr = x => isFinite(x) ? `${String(Math.floor(x+1e-9)).padStart(2,'0')}:${String(Math.round((x-Math.floor(x+1e-9))*60)).padStart(2,'0')}` : '';
+function shiftHours(r){ if (SHIFT_OFF.test(String(r.kind||'').trim())) return 0; const h=num(r.hours); if (isFinite(h)) return h;
+  const a=hm(r.start), b=hm(r.end); if (!isFinite(a)||!isFinite(b)) return NaN; let d=b-a; if (d<=0) d+=24; return round2(d); }
+const STAFFED = p => p.job==='의사' || /간호|영양|조리/.test(p.job||'') || p.job==='약사' || NEED_TYPES.includes(p.job);
+const jobGroup = j => j==='의사' ? '의사' : /간호/.test(j||'') ? '간호' : '기타';
+function shiftFindings(S, Q, staff, byId, inWin){
+  const F=[], rows=S.shifts||[]; if (!rows.length) return {F, info:null};
+  const per={}, unknown={}, seen=new Set(); let inPeriod=0;
+  rows.forEach((r,i)=>{ const t=dval(r.date), id=String(r.id||'').trim(); if (!isFinite(t)||!id) return; const p=byId[id];
+    if (!p){ if (inWin(t,t)) (unknown[id]=unknown[id]||[]).push(i); return; }
+    const o=per[id]=per[id]||[]; o.push({t,i,h:shiftHours(r),r});
+    if (t>=Q.ps&&t<=Q.pe){ inPeriod++; seen.add(jobGroup(p.job)); } });
+  const absOf=id=>S.absences.filter(a=>a.id===id).map(a=>[dval(a.start),dval(a.end)]).filter(([s,e])=>isFinite(s)&&isFinite(e));
+  const ref=p=>[{t:'근무표 대조'},...refs(jobRef(p.job))];
+  for (const p of staff){
+    const id=p.id, list=per[id]||[], hire=dval(p.hire), quit=dval(p.quit), abs=absOf(id);
+    const from=Math.max(Q.ps, isFinite(hire)?hire:-Infinity), to=Math.min(Q.pe, isFinite(quit)?quit:Infinity);
+    const b={id, src:'shift', row:list.length?list[0].i:-1, rows:list.map(x=>x.i)};
+    const inP=list.filter(x=>x.t>=Q.ps&&x.t<=Q.pe);
+    if (to>=from){
+      const leave=new Set(inP.filter(x=>SHIFT_LEAVE.test(String(x.r.kind||''))).map(x=>x.t));
+      let workable=0; for (let t=from;t<=to;t+=DAY){ if (abs.some(([s,e])=>t>=s&&t<=e)||leave.has(t)) continue; workable++; }
+      // 1. 신고 인력인데 산정 기간 근무 기록이 하나도 없음 (같은 직군 근무표가 들어 있을 때만)
+      if (STAFFED(p) && inPeriod>0 && seen.has(jobGroup(p.job)) && !inP.length && workable>0)
+        F.push({...b,date:dstr(Q.ps),kind:'risk',rule:'shiftNone',title:'근무표에 근무 기록 없음 — 인력 신고 확인 필요',det:`산정 기간 ${dstr(Q.ps)} ~ ${dstr(Q.pe)}에 같은 직군 근무표는 있는데 이 직원의 근무 기록이 없습니다(근무 가능일 ${workable}일). 실제 근무하지 않았다면 인력 산정에서 빠집니다.`,refs:ref(p)});
+      // 2. 근무시간: 상근 미달 / 직원명부와 다름
+      const hs=inP.filter(x=>isFinite(x.h)&&x.t>=from&&x.t<=to), sum=hs.reduce((s,x)=>s+x.h,0);   // 재직 기간 안의 기록만
+      if (inP.length && workable>=28 && hs.length){   // 근무 가능일이 4주 미만이면 주 평균이 흔들려 계산 안 함
+        const avg=round2(sum/workable*7), roster=num(p.hours), base=`근무표 산정 기간 근무 ${fmt(sum,1)}시간 ÷ 근무 가능일 ${workable}일 × 7 = 주 ${fmt(avg,1)}시간`;
+        if (p.type==='상근' && STAFFED(p) && avg<SHIFT_MIN_FULL)
+          F.push({...b,date:dstr(Q.ps),kind:'risk',rule:'shiftFull',title:`근무표상 주 ${fmt(avg,1)}시간 — 상근 신고(주 40시간) 미달`,det:`${base}. 주 ${SHIFT_MIN_FULL}시간(40시간의 90%) 미만이라 상근 1명으로 산정하기 어렵습니다${isFinite(roster)?` (직원명부 ${fmt(roster,1)}시간)`:''}.`,refs:ref(p)});
+        else if (isFinite(roster) && Math.abs(avg-roster)>=SHIFT_GAP)
+          F.push({...b,date:dstr(Q.ps),kind:'warn',rule:'shiftGap',title:`근무표 주 ${fmt(avg,1)}시간 vs 직원명부 ${fmt(roster,1)}시간`,det:`${base}. 인력 산정은 직원명부 시간으로 했으니 어느 쪽이 맞는지 확인하세요.`,refs:ref(p)});
+      }
+      // 3. 병동 신고 간호인력인데 근무표상 주로 다른 부서 (직원명부는 병동으로 되어 있을 때)
+      if (/간호/.test(p.job||'') && String(p.declPlace||'').includes('병동') && (!String(p.realPlace||'').trim() || String(p.realPlace).includes('병동'))){
+        const dh={}; let tot=0; inP.forEach(x=>{ const d=String(x.r.dept||'').trim(); if (!d||!(x.h>0)) return; dh[d]=(dh[d]||0)+x.h; tot+=x.h; });
+        const ward=Object.entries(dh).filter(([d])=>d.includes('병동')).reduce((s,[,h])=>s+h,0);
+        if (tot>0 && ward/tot<0.5){ const top=Object.entries(dh).sort((a,c)=>c[1]-a[1])[0][0];
+          F.push({...b,date:dstr(Q.ps),kind:'risk',rule:'shiftPlace',title:`근무표상 주로 「${top}」 근무 — 병동 신고와 다름`,det:`산정 기간 근무 ${fmt(tot,1)}시간 중 병동 ${fmt(ward,1)}시간(${fmt(ward/tot*100,0)}%). 직원명부·인력 신고는 병동입니다. 입원환자 전담 간호인력에서 빠질 수 있습니다.`,refs:ref(p)}); }
+      }
+    }
+    // 4. 부재기록 기간에 근무 기록 / 5. 재직 기간 밖 근무 기록 (분기 창에 걸친 것만)
+    const onAbs=list.filter(x=>x.h>0&&inWin(x.t,x.t)&&abs.some(([s,e])=>x.t>=s&&x.t<=e));
+    if (onAbs.length) F.push({...b,row:onAbs[0].i,rows:onAbs.map(x=>x.i),date:dstr(onAbs[0].t),kind:'warn',rule:'shiftOnAbs',title:`부재 기록 기간에 근무 기록 ${onAbs.length}일`,det:`${onAbs.map(x=>dstr(x.t)).join(', ')}. 부재기록과 근무표 중 어느 쪽이 맞는지 확인하세요(부재가 맞으면 그 날은 인력에서 빠짐).`,refs:ref(p)});
+    const out=list.filter(x=>x.h>0&&inWin(x.t,x.t)&&((isFinite(hire)&&x.t<hire)||(isFinite(quit)&&x.t>quit)));
+    if (out.length) F.push({...b,row:out[0].i,rows:out.map(x=>x.i),date:dstr(out[0].t),kind:'warn',rule:'shiftOutEmp',title:`재직 기간 밖 근무 기록 ${out.length}일`,det:`${out.map(x=>dstr(x.t)).join(', ')} (입사 ${p.hire||'미입력'} · 퇴사 ${p.quit||'재직'}). 입사일·퇴사일 또는 근무표를 확인하세요.`,refs:ref(p)});
+  }
+  for (const id in unknown) F.push({id, src:'shift', row:unknown[id][0], rows:unknown[id], date:S.shifts[unknown[id][0]].date, kind:'warn', rule:'shiftUnknown', title:`근무표의 직원ID ${id} — 직원명부에 없음`, det:`근무 기록 ${unknown[id].length}건. 직원명부에 없는 사람이 근무했거나 ID가 틀렸습니다.`, refs:[{t:'근무표 대조'}]});
+  return {F, info:{rows:rows.length, inPeriod, people:Object.keys(per).length}};
+}
+
 /* 같은 직원·같은 규칙이 연속된 날(같은 날 여러 건 포함)에 걸리면 기간 1건으로 묶음 */
 const GROUP_TITLE = {
   card1:()=>'근무시간 중 원거리 결제', card2:f=>`위험 업종 결제 · ${f.kind==='risk'?'근무시간 중':'근무시간 외'}`,
@@ -667,7 +728,12 @@ function inpatientFindings(S, Q, fee){
       if (over>0){
         F.push({...b,kind:'miss',rule:'stayOver',title: cPrior>reqPrior ? `입원기간 감산 과다 — 이전 입원 ${cPrior}일을 합산했으나 합산 대상은 ${reqPrior}일` : '입원기간 감산 과다',det:`${period} 중 필요한 감산: ${tierTxt}. ${chain}. 더 깎인 ${over}%·일 × ${won(base)}.`,amt:amtOf(over),formula:pdForm(oD,over),refs:refsStay});
       }
-      if (room>=9 && yn(s.roomCut)!=='Y'){
+      // 감산 적용 여부를 모르면(빈칸·열 없음) 환수 위험이 아니라 '확인 필요'
+      if (room>=9 && yn(s.roomCut)!=='Y' && yn(s.roomCut)!=='N'){
+        const pa=amtOf(30*days);
+        F.push({...b,kind:'warn',rule:'roomCheck',title:`${fmt(room,0)}인 병실 — 9인 이상 병실 감산 적용 여부 확인 필요`,det:`「9인 이상 병실 감산 적용」 값이 없습니다. 청구에 30% 감산을 했는지 확인하세요. 안 했다면 ${period} × 30% × ${won(base)}${pa!=null?` = ${won(pa)} 환수 가능`:''}.`,amt:null,refs:[{t:'9인 이상 병실 감산'},...SRC_ROOM]});
+      }
+      if (room>=9 && yn(s.roomCut)==='N'){
         F.push({...b,kind:'risk',rule:'roomCut',title:`${fmt(room,0)}인 병실 — 9인 이상 병실 30% 감산 미적용`,det:`${period} × 30% × ${won(base)}.`,amt:amtOf(30*days),formula:amtOf(30*days)==null?'단가 입력 시 계산':`30% × ${won(base)} × ${days}일 = ${won(amtOf(30*days))}`,refs:[{t:'9인 이상 병실 감산'},...SRC_ROOM]});
       }
     }
@@ -849,6 +915,7 @@ function compute(S){
   const card=cardAnalysis(S,byId);
   F.push(...card.F.filter(f=>{ if (f.rule==='card5') return inWin(dval(f.date),dval(f.dateEnd)); const t=dval(f.date); return isFinite(t)&&inWin(t,t); }));
   for (const id in card.blocks) card.blocks[id].forEach(b=>(excl[id]=excl[id]||[]).push({s:b.s,e:b.e,src:'카드 추정'}));
+  const sh=shiftFindings(S,Q,staff,byId,inWin); F.push(...sh.F);
 
   const pat=patientAvg(S.patientRows||[], Q, qs.manualP), P=pat.P;   // 등급 판정: 산정 기간 평균
   const pdays=patientDays(S.patientRows||[], Q, P), PD=pdays.pd;     // 금액: 적용 기간 실제 입원 연인원
@@ -985,7 +1052,7 @@ function compute(S){
   // 환자 수 기반 금액(등급 차액·가산): 적용 기간 기록이 모자라 평균으로 채웠으면 '추정' 표시
   const PD_RULES=['docGrade','nurGrade','nurRatio','needStaff','dietY','dietC'];
   F.forEach(f=>{ if (f.src==='hosp'&&PD_RULES.includes(f.rule)&&f.amt!=null){ f.pdSrc=pdays.src; f.pdEst=pdays.est; } });
-  return {Q, qs, pr, fee, P, pat, pdays, doc, nur, diet, need, rnOK, F:groupRuns(F,S), rawCount:F.length, rows, excl, blocks, cardBlocks:card.blocks, byId, ipInfo:ip.info, pgRows:pg.rows};
+  return {Q, qs, pr, fee, P, pat, pdays, shiftInfo:sh.info, doc, nur, diet, need, rnOK, F:groupRuns(F,S), rawCount:F.length, rows, excl, blocks, cardBlocks:card.blocks, byId, ipInfo:ip.info, pgRows:pg.rows};
 }
 /* ===================== ENGINE END ===================== */
 
@@ -1009,21 +1076,22 @@ const CARD_COLS = [{k:'date',h:'승인일',t:'date'},{k:'id',h:'직원ID',t:'sta
 const PAT_COLS = [{k:'start',h:'시작일',t:'date'},{k:'end',h:'종료일',t:'date'},{k:'count',h:'일평균 입원환자 수',t:'num'},{k:'memo',h:'메모',t:'text',w:220}];
 const PG_COLS = [{k:'pid',h:'환자ID(번호)',t:'text',w:64},{k:'from',h:'기간 시작',t:'date'},{k:'to',h:'기간 끝',t:'date'},{k:'claim',h:'청구 환자군',t:'sel',o:PG_ORDER},{k:'_real',h:'실제 충족',t:'calc'},{k:'_doc',h:'기록 기준',t:'calc'},{k:'_amt',h:'차액(분기 내)',t:'calc'},{k:'_edit',h:'',t:'btn'}];
 const IP_COLS = [{k:'pid',h:'환자ID(가명)',t:'text',w:70},{k:'group',h:'환자군',t:'sel',o:PG_ORDER},{k:'_ref',h:'참고 1일 금액',t:'calc'},{k:'admit',h:'입원일',t:'date'},{k:'discharge',h:'퇴원일',t:'date'},{k:'prior',h:'청구 시 합산한 이전 입원일수',t:'num'},{k:'stayCut',h:'입원기간 감산 적용',t:'yn'},{k:'room',h:'병실 인원',t:'num'},{k:'roomCut',h:'9인 이상 병실 감산 적용',t:'yn'},{k:'memo',h:'메모',t:'text',w:160}];
-const TABLES = {staff:{label:'직원명부',cols:STAFF_COLS}, absences:{label:'부재기록',cols:ABS_COLS}, cards:{label:'법인카드',cols:CARD_COLS}, patientRows:{label:'입원환자 수',cols:PAT_COLS}, inpatients:{label:'환자별 입원',cols:IP_COLS}, pgroups:{label:'환자군 분류 점검',cols:PG_COLS}, fee:{label:'연도별 기준표',cols:[]}};
+const SHIFT_COLS = [{k:'id',h:'직원ID',t:'staff'},{k:'date',h:'근무일',t:'date'},{k:'kind',h:'근무 구분',t:'text',w:70},{k:'start',h:'시작',t:'text',w:56},{k:'end',h:'종료',t:'text',w:56},{k:'hours',h:'근무시간',t:'num'},{k:'_h',h:'인정 시간',t:'calc'},{k:'dept',h:'근무 부서',t:'text',w:90},{k:'memo',h:'메모',t:'text',w:150}];
+const TABLES = {staff:{label:'직원명부',cols:STAFF_COLS}, absences:{label:'부재기록',cols:ABS_COLS}, shifts:{label:'근무표',cols:SHIFT_COLS}, cards:{label:'법인카드',cols:CARD_COLS}, patientRows:{label:'입원환자 수',cols:PAT_COLS}, inpatients:{label:'환자별 입원',cols:IP_COLS}, pgroups:{label:'환자군 분류 점검',cols:PG_COLS}, fee:{label:'연도별 기준표',cols:[]}};
 const JOBS = ['의사','간호사','간호조무사','영양사','조리사','약사','방사선사','임상병리사','물리치료사','의무기록사','사회복지사','작업치료사','기타'];
 let curTab='staff', curFilter='all', dirty=false;
 
 function emptyState(){
   const now=new Date();
-  Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],inpatients:[],pgroups:[],pub:null,km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices(),fee:defaultFee()});
+  Object.assign(S,{staff:[],absences:[],shifts:[],cards:[],patientRows:[],inpatients:[],pgroups:[],pub:null,km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices(),fee:defaultFee()});
   delete S.answer;
 }
 /* [12] 초기화 — 연도별 기준표(단가·점수)·가감률·판정 설정(원거리·위험 업종·보는 분기)은 남기고 자료만 지움 */
-const DATA_TABS = ['staff','absences','cards','patientRows','inpatients','pgroups'];
+const DATA_TABS = ['staff','absences','shifts','cards','patientRows','inpatients','pgroups'];
 function resetAll(S){ const keep={fee:S.fee, prices:S.prices, km:S.km, cats:S.cats, year:S.year, q:S.q}; emptyState(); Object.assign(S, keep); return S; }
 function resetTab(S, tab){ if (DATA_TABS.includes(tab)) S[tab]=[]; else if (tab==='quarters') S.quarters={}; else if (tab==='pub') S.pub=null; return S; }
 /* [12] 전체 백업 (JSON) — 이 컴퓨터에만 저장, 같은 파일로 그대로 복원 */
-const BACKUP_KEYS = ['staff','absences','cards','patientRows','inpatients','pgroups','quarters','pub','fee','prices','km','cats','year','q'];
+const BACKUP_KEYS = ['staff','absences','shifts','cards','patientRows','inpatients','pgroups','quarters','pub','fee','prices','km','cats','year','q'];
 function makeBackup(S){ const data={}; BACKUP_KEYS.forEach(k=>data[k]=S[k]); return {app:'세이프클레임', kind:'safeclaim-backup', version:1, savedAt:new Date().toISOString(), counts:Object.fromEntries(DATA_TABS.map(k=>[k,(S[k]||[]).length])), data}; }
 function restoreBackup(S, o){
   if (!o||o.kind!=='safeclaim-backup'||!o.data) throw new Error('세이프클레임 전체 백업 파일이 아닙니다.');
@@ -1041,7 +1109,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RULE_LABEL = {fulltime:'상근 시간 미달',parttime:'시간제 미달',contract:'3개월 미만 계약',nurseShort:'16시간 미만',ward:'간호 배치 불일치',nurseRole:'전담 아닌 간호인력',aideContract:'계약직 조무사 환산',quit:'퇴사 후 신고',diet:'영양·조리 32시간',diet08:'0.8명 환산',dietOut:'위탁 급식',license:'면허 미확인',absence:'16일 연속 부재',
   card1:'카드: 원거리',card2:'카드: 위험 업종',card3:'카드: 해외',card4:'카드: 부재 의심',card5:'카드: 연속 부재 추정',card6:'카드: 퇴사 후',cardUnknown:'카드: ID 불명',
-  docGrade:'의사 등급',nurGrade:'간호 등급',docCap:'의사 가산 요건',rnRatio:'간호사 18:1 초과',stayCut:'입원기간 감산',stayOver:'입원기간 감산 과다',roomCut:'9인 이상 병실',noticeMismatch:'통보서 불일치',pubGrade:'공개 등급 불일치',pubStaff:'공개 인력 불일치',pubNeed:'공개 약사 0명·필요인력 청구',pubBeds:'공개 병상 초과',noPatients:'입원환자 수 필요',pgDown:'환자군 하향 위험',pgUp:'환자군 청구 누락',pgRec:'기록 미비',adlAct:'ADL 향상 활동 가산',pgNoClaim:'청구 환자군 미입력',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
+  docGrade:'의사 등급',nurGrade:'간호 등급',docCap:'의사 가산 요건',rnRatio:'간호사 18:1 초과',stayCut:'입원기간 감산',stayOver:'입원기간 감산 과다',roomCut:'9인 이상 병실',roomCheck:'9인실 감산 확인 필요',shiftNone:'근무표: 근무 기록 없음',shiftFull:'근무표: 상근 시간 미달',shiftGap:'근무표: 시간 불일치',shiftPlace:'근무표: 배치 불일치',shiftOnAbs:'근무표: 부재 중 근무',shiftOutEmp:'근무표: 재직 기간 밖',shiftUnknown:'근무표: 명부에 없는 ID',noticeMismatch:'통보서 불일치',pubGrade:'공개 등급 불일치',pubStaff:'공개 인력 불일치',pubNeed:'공개 약사 0명·필요인력 청구',pubBeds:'공개 병상 초과',noPatients:'입원환자 수 필요',pgDown:'환자군 하향 위험',pgUp:'환자군 청구 누락',pgRec:'기록 미비',adlAct:'ADL 향상 활동 가산',pgNoClaim:'청구 환자군 미입력',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
 const KIND = {risk:'환수 위험', miss:'청구 누락', warn:'주의'};
 const curGroups = () => feeOf(S,S.year).groups;
 const curQS = () => { const k=`${S.year}Q${S.q}`; return S.quarters[k]=Object.assign(defaultQS(), S.quarters[k]||{}); };
@@ -1164,6 +1232,7 @@ function renderResults(){
     else if (curTab==='cards' && f.src==='card') (f.rows||[f.row]).forEach(r=>(rowF[r]=rowF[r]||[]).push(f));
     else if (curTab==='inpatients' && f.src==='pt') (rowF[f.row]=rowF[f.row]||[]).push(f);
     else if (curTab==='pgroups' && f.src==='pg') (rowF[f.row]=rowF[f.row]||[]).push(f);
+    else if (curTab==='shifts' && f.src==='shift' && f.rule!=='shiftNone') (f.rows||[f.row]).forEach(r=>(rowF[r]=rowF[r]||[]).push(f));
   });
   if (curTab==='cards') for (const id in R.cardBlocks) R.cardBlocks[id].forEach(b=>S.cards.forEach((c,i)=>{ if(c.id===id&&dval(c.date)>=b.s&&dval(c.date)<=b.e) (rowF[i]=rowF[i]||[]).push({kind:'risk',rule:'card5'}); }));
   document.querySelectorAll('#tableHost table.data tbody tr').forEach(tr=>{
@@ -1173,6 +1242,7 @@ function renderResults(){
     if (curTab==='pgroups'){ const x=R.pgRows[i]; tr.classList.toggle('sel',i===curPg); const set=(k,v)=>{ const td=tr.querySelector('td.c-'+k); if(td) td.textContent=v; };
       set('_real',x?PG_ORDER[x.actual]:''); set('_doc',x&&x.docd!==x.actual?PG_ORDER[x.docd]+' (기록 미비)':(x?'같음':'')); const fa=fs.filter(f=>f.amt!=null&&f.kind!=='warn'); set('_amt',fa.length?fa.map(f=>(f.kind==='miss'?'+':'−')+won(f.amt)).join(' '):''); }
     if (curTab==='inpatients'){ const c=tr.querySelector('td.calc'); const g=S.inpatients[i].group; c.textContent=curGroups()[g]?won(curGroups()[g]):''; }
+    if (curTab==='shifts'){ const c=tr.querySelector('td.calc'), h=shiftHours(S.shifts[i]); c.textContent=isFinite(h)?fmt(h,2)+'시간':'시각 확인'; }
     if (curTab==='absences'){ const a=S.absences[i], c=tr.querySelector('td.calc'); const s=dval(a.start), e=dval(a.end); c.textContent=isFinite(s)&&isFinite(e)&&e>=s?(Math.round((e-s)/DAY)+1)+'일':''; }
   });
 }
@@ -1290,6 +1360,7 @@ function renderTable(){
   const pager=rowsAll.length>PAGE?`<div class="pager"><button data-pg="-1"${off?'':' disabled'}>‹ 이전</button><span>${off+1}~${Math.min(off+PAGE,rowsAll.length)} / ${rowsAll.length.toLocaleString('ko-KR')}행</span><button data-pg="1"${off+PAGE<rowsAll.length?'':' disabled'}>다음 ›</button><button data-pg="end">마지막</button></div>`:'';
   $('tableHost').innerHTML=`<datalist id="jobList">${JOBS.map(j=>`<option value="${j}">`).join('')}</datalist><datalist id="staffList">${S.staff.filter(p=>p.id).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`+
     (curTab==='inpatients'?`<p class="note" style="margin-top:0"><b>환자 실명·주민번호는 넣지 말고 가명 ID만 쓰세요.</b> 같은 환자의 입원은 한 줄씩 따로 넣으면(이전 입원 포함) 퇴원 후 90일 이내 재입원을 자동으로 합산합니다. 입원일 포함·퇴원일 제외로 세고, 적용 분기 ${esc(R?R.Q.label:'')} 안의 날만 판정합니다.<br>입원기간 감산: 누적 181~270일째 5% · 271~360일째 10% · 361일째부터 15%, 퇴원 후 90일 이내 재입원 합산 (903쪽 4.라, ${feeOf(S,S.year).year}년 기준 ${won(feeOf(S,S.year).base)} = ${feeOf(S,S.year).score}점 × ${feeOf(S,S.year).unit}원). 9인 이상 병실: 30% 감산 (903쪽 4.마, 일반 입원료는 912쪽 70% 산정).</p><table class="plain" style="width:auto;margin-bottom:10px"><thead><tr><th>환자군 (참고, 기본 등급)</th>${Object.keys(curGroups()).map(g=>`<th>${g}</th>`).join('')}<th>근거</th></tr></thead><tbody><tr><td>1일 금액</td>${Object.values(curGroups()).map(v=>`<td class="n">${won(v)}</td>`).join('')}<td>${feeOf(S,S.year).year}년 단가 ${feeOf(S,S.year).unit}원 × 918쪽 점수</td></tr></tbody></table>`:'')+
+    (curTab==='shifts'?`<p class="note" style="margin-top:0">실제 근무 기록(하루 한 줄). 「근무시간」이 없으면 시작~종료 시각으로 계산하고(밤샘은 다음날까지), 근무 구분이 휴무·연차·병가 등이면 0시간입니다. 대조: ① 인력 신고 직원인데 산정 기간 근무 기록 없음 ② 상근 신고인데 근무표 주 평균 ${SHIFT_MIN_FULL}시간 미만 ③ 직원명부 근무시간과 ${SHIFT_GAP}시간 이상 차이 ④ 병동 신고 간호인력인데 근무표상 주로 다른 부서 ⑤ 부재기록 기간 중 근무 ⑥ 입사 전·퇴사 후 근무 ⑦ 직원명부에 없는 ID. 주 평균 = 근무시간 합 ÷ 근무 가능일(재직일 − 부재·휴가일) × 7.${R&&R.shiftInfo?` 이 분기 산정 기간 기록 ${R.shiftInfo.inPeriod.toLocaleString('ko-KR')}건.`:''}</p>`:'')+
     (curTab==='patientRows'?'<p class="note" style="margin-top:0">기간별 일평균 입원환자 수. 일별·월별 어느 단위로 넣어도 산정 기간에 걸친 날만 골라 평균하고(등급 판정), 적용 기간에 걸친 날은 날마다 더해 입원 연인원을 구합니다(금액 계산). 기간이 겹치면 아래 행이 우선입니다.</p>':'')+
     pager+`<div class="tblwrap"><table class="data"><thead><tr>${T.cols.map(c=>`<th>${c.h}</th>`).join('')}${curTab==='patientRows'?'':'<th>경고</th>'}<th></th></tr></thead><tbody>`+
     rows.map((r,j)=>{ const i=off+j; return `<tr data-i="${i}">${T.cols.map(c=>c.t==='calc'?`<td class="calc c-${c.k}" style="text-align:right;color:var(--muted)"></td>`:c.t==='btn'?`<td><button data-pgsel="${i}" style="font-size:.8rem;padding:3px 9px">상세 입력</button></td>`:`<td>${cellInput(c,r[c.k]??'')}</td>`).join('')}${curTab==='patientRows'?'':'<td class="w"></td>'}<td><button class="ghost" data-del="${i}" title="행 삭제">✕</button></td></tr>`; }).join('')+
@@ -1391,7 +1462,8 @@ $('allBody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-y]
 $('btnAdd').onclick=()=>{
   const blank=Object.fromEntries(TABLES[curTab].cols.filter(c=>c.t!=='calc').map(c=>[c.k,'']));
   if (curTab==='staff') Object.assign(blank,{type:'상근',spec:'N',emp:'정규직',license:'Y'});
-  if (curTab==='inpatients') Object.assign(blank,{stayCut:'Y',roomCut:'N',prior:0});
+  if (curTab==='inpatients') Object.assign(blank,{stayCut:'Y',prior:0});
+  if (curTab==='shifts') Object.assign(blank,{kind:'근무'});
   if (curTab==='cards') Object.assign(blank,{overseas:'N',duringWork:'N'});
   S[curTab].push(blank); dirty=true; tPage[curTab]=Math.ceil(S[curTab].length/PAGE)-1; renderAll();
   const last=document.querySelector('#tableHost tbody tr:last-child input,#tableHost tbody tr:last-child select'); if(last) last.focus();
@@ -1491,7 +1563,7 @@ $('noticeFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value='
 
 $('btnSmall').onclick=async()=>{ if(hasData()&&!await askConfirm('작은 예시로 바꾸기','지금 들어 있는 자료를 지우고 작은 가상 예시(직원 20명)로 바꿉니다.','바꾸기')) return;
   try{ await loadSampleScript(); }catch(e){ setStatus(e.message,true); return; }
-  sample(); freshView(); setStatus('작은 가상 예시입니다 (실제 인물 아님). 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.'); };
+  sample(); S.shifts=sampleShifts(S); freshView(); setStatus(`작은 가상 예시입니다 (실제 인물 아님). 근무표 ${S.shifts.length.toLocaleString('ko-KR')}건 포함. 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.`); };
 $('btnPrint').onclick=()=>{ document.querySelectorAll('details').forEach(d=>d.open=true); setTimeout(()=>window.print(),50); };
 window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
@@ -1567,8 +1639,10 @@ function importSheets(sheets){
     .filter(r=>s(r.id).trim()).map(r=>({id:s(r.id).trim(),start:toDate(r.start),end:toDate(r.end),reason:s(r.reason).trim()}));
   S.cards=mapRows(cd,[['date','승인일'],['id','직원ID'],['merchant','가맹점'],['category','업종'],['km','병원과거리'],['overseas','해외'],['duringWork','근무시간중'],['amount','금액']])
     .filter(r=>s(r.id).trim()||toDate(r.date)).map(r=>({date:toDate(r.date),id:s(r.id).trim(),merchant:s(r.merchant).trim(),category:s(r.category).trim(),km:optNum(r.km),overseas:yn(r.overseas)||'N',duringWork:yn(r.duringWork)||'N',amount:optNum(r.amount)}));
-  S.inpatients=mapRows(findSheet(sheets,'환자입원'),[['pid','환자ID'],['group','환자군'],['admit','입원일'],['discharge','퇴원일'],['prior','청구시합산한이전입원일수'],['stayCut','입원기간감산'],['room','병실인원'],['roomCut','9인이상병실감산'],['memo','메모']]).filter(r=>s(r.pid).trim()&&toDate(r.admit)).map(r=>({pid:s(r.pid).trim(),group:s(r.group).trim(),admit:toDate(r.admit),discharge:toDate(r.discharge),prior:optNum(r.prior),stayCut:yn(r.stayCut)||'N',room:optNum(r.room),roomCut:yn(r.roomCut)||'N',memo:s(r.memo)}));
+  S.inpatients=mapRows(findSheet(sheets,'환자입원'),[['pid','환자ID'],['group','환자군'],['admit','입원일'],['discharge','퇴원일'],['prior','청구시합산한이전입원일수'],['stayCut','입원기간감산'],['room','병실인원'],['roomCut','9인이상병실감산'],['memo','메모']]).filter(r=>s(r.pid).trim()&&toDate(r.admit)).map(r=>({pid:s(r.pid).trim(),group:s(r.group).trim(),admit:toDate(r.admit),discharge:toDate(r.discharge),prior:optNum(r.prior),stayCut:yn(r.stayCut)||'N',room:optNum(r.room),roomCut:yn(r.roomCut),memo:s(r.memo)}));
   S.pgroups=mapRows(findSheet(sheets,'환자군점검'),PG_KEYS.map(k=>[k,PG_LABEL[k]])).filter(r=>String(r.pid).trim()).map(r=>{ const o={}; PG_KEYS.forEach(k=>{ const v=r[k]; o[k]= /^(from|to|ostomyDate)$/.test(k)?toDate(v) : (typeof v==='number'?v:String(v??'').trim()); }); o.pid=String(o.pid); return o; });
+  const sft=findSheet(sheets,'근무표');
+  if (sft){ const h=(sft[0]||[]).map(v=>String(v==null?'':v)); S.shifts=convertRows('shifts', sft.map(r=>Array.from(r||[],v=>v==null?'':v)), 0, suggestMap('shifts',h), {mode:'replace'}).ok; }
   const pt=findSheet(sheets,'입원환자');
   S.patientRows=mapRows(pt,[['start','시작일'],['end','종료일'],['count','일평균입원환자수'],['memo','메모']]).filter(r=>toDate(r.start)).map(r=>({start:toDate(r.start),end:toDate(r.end),count:optNum(r.count),memo:s(r.memo)}));
   const info=findSheet(sheets,'안내');
@@ -1625,6 +1699,15 @@ const IMP = {
     ['start','시작일','date',['시작일자','부재시작일','휴가시작일','휴직시작일','시작']],
     ['end','종료일','date',['종료일자','부재종료일','휴가종료일','휴직종료일','종료']],
     ['reason','사유','text',['부재사유','휴가종류','휴가구분','근태구분','구분','내용','비고']]]},
+  shifts:{sheet:'8_근무표', req:['id','date'], key:r=>`${r.id}|${r.date}|${r.start}|${r.kind}`, def:{kind:'근무'}, f:[
+    ['id','직원ID','text',['사번','사원번호','직원번호','직원코드']],
+    ['date','근무일','date',['근무일자','일자','날짜','근무날짜','출근일','근태일자']],
+    ['kind','근무 구분','text',['근무구분','근무유형','근태','근태구분','듀티','duty','구분']],
+    ['start','시작','time',['출근시각','출근시간','시작시각','시작시간','출근']],
+    ['end','종료','time',['퇴근시각','퇴근시간','종료시각','종료시간','퇴근']],
+    ['hours','근무시간','num',['근무시간수','실근무시간','근로시간','시간']],
+    ['dept','근무 부서','text',['근무부서','부서','근무지','근무장소','병동']],
+    ['memo','메모','text',['비고']]]},
   cards:{sheet:'3_법인카드', req:['date','id'], key:r=>`${r.date}|${r.id}|${r.merchant}|${r.amount}`, def:{overseas:'N',duringWork:'N'}, f:[
     ['date','승인일','date',['승인일자','사용일','사용일자','거래일','거래일자','결제일','이용일','이용일자']],
     ['id','직원ID','text',['사번','사용자ID','사용자사번','카드사용자','직원번호']],
@@ -1639,7 +1722,7 @@ const IMP = {
     ['end','종료일','date',['종료일자','종료']],
     ['count','일평균 입원환자 수','num',['입원환자수','재원환자수','재원환자','환자수','재원수','입원환자','재원인원','인원']],
     ['memo','메모','text',['비고']]]},
-  inpatients:{sheet:'6_환자입원', pt:true, req:['pid','admit'], key:r=>`${r.pid}|${r.admit}`, order:[['admit','discharge','퇴원일이 입원일보다 빠름']], def:{prior:0,stayCut:'Y',roomCut:'N'}, f:[
+  inpatients:{sheet:'6_환자입원', pt:true, req:['pid','admit'], key:r=>`${r.pid}|${r.admit}`, order:[['admit','discharge','퇴원일이 입원일보다 빠름']], def:{prior:0,stayCut:'Y'}, f:[
     ['pid','환자ID(가명)','text',['환자ID','환자번호','등록번호','차트번호','환자코드','가명']],
     ['group','환자군','group',['환자분류군','분류군','환자군분류','청구환자군']],
     ['admit','입원일','date',['입원일자','입원']],
@@ -1652,7 +1735,7 @@ const IMP = {
   pgroups:{sheet:'7_환자군점검', pt:true, req:['pid','from','claim'], key:r=>`${r.pid}|${r.from}`, order:[['from','to','기간 끝이 기간 시작보다 빠름']],
     f:PG_KEYS.map(k=>[k, PG_LABEL[k], IMP_PG_TYPE[k]||'text', {pid:['환자ID','환자번호','등록번호','차트번호','환자ID(가명)'],from:['시작일','평가시작일','입원일'],to:['종료일','평가종료일','퇴원일'],claim:['청구환자군','청구분류군','환자군','분류군']}[k]||[]])},
 };
-const IMP_TYPE_TXT = {text:'글자',date:'날짜 (2026-03-01 · 2026.3.1 · 20260301)',num:'숫자',yn:'Y 또는 N',group:PG_ORDER.join(' · '),type:'상근 / 비상근',emp:'정규직 / 기간제·계약직 / 파견 / 위탁업체',sel:'VAS / NRS / FPS'};
+const IMP_TYPE_TXT = {text:'글자',date:'날짜 (2026-03-01 · 2026.3.1 · 20260301)',num:'숫자',yn:'Y 또는 N',group:PG_ORDER.join(' · '),type:'상근 / 비상근',time:'시각 (08:30 · 0830 · 엑셀 시각)',emp:'정규직 / 기간제·계약직 / 파견 / 위탁업체',sel:'VAS / NRS / FPS'};
 const nk = s => String(s==null?'':s).toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[\s·・/_\-.:,'"]/g,'').replace(/일자$/,'일');
 function dice(a,b){ if (a===b) return 1; const bg=s=>{ const o=[]; for (let i=0;i<s.length-1;i++) o.push(s.slice(i,i+2)); return o; }; const A=bg(a), B=bg(b); if (!A.length||!B.length) return 0; let m=0; const pool=B.slice(); A.forEach(x=>{ const j=pool.indexOf(x); if (j>=0){ m++; pool.splice(j,1); } }); return 2*m/(A.length+B.length); }
 // 파일의 열 이름 → 우리 항목 자동 추천 (같은 이름 100 · 비슷한 이름 목록 99 · 앞뒤 일치 75 · 포함 65 · 글자 유사도). 열 하나는 한 항목에만
@@ -1703,6 +1786,7 @@ function convertRows(tab, rows, hdr, map, opt={}){
       else if (type==='num'){ const n=num(v); if (raw&&!isFinite(n)) err(k,`숫자가 아님 "${raw}"`); o[k]=isFinite(n)?n:''; }
       else if (type==='yn'){ const y=yn(v); if (raw&&y!=='Y'&&y!=='N') err(k,`Y/N이 아님 "${raw}"`); o[k]=(y==='Y'||y==='N')?y:''; }
       else if (type==='group'){ const g=raw.replace(/\s/g,''); if (raw&&!PG_ORDER.includes(g)) err(k,`환자군 이름이 아님 "${raw}"`); o[k]=PG_ORDER.includes(g)?g:''; }
+      else if (type==='time'){ const x=hm(v); if (raw&&!isFinite(x)) err(k,`시각 형식 오류 "${raw}"`); o[k]=isFinite(x)?hmStr(x):''; }
       else if (type==='type') o[k]=/비상근|시간제|격일|파트|단시간/.test(raw)?'비상근':'상근';
       else if (type==='emp') o[k]=/위탁/.test(raw)?'위탁업체':/파견/.test(raw)?'파견':/기간제|계약/.test(raw)?'기간제·계약직':'정규직';
       else o[k]=raw;
@@ -1773,6 +1857,7 @@ function buildWorkbook(){
     ['인원산정',[['구분','직원ID','이름','직종','신고 인정','실제 인정','사유'],...r.rows.map(x=>[x.cat,x.id,x.name,x.job,isFinite(x.decl)?Math.round(x.decl*1000)/1000:'',Math.round(x.real*1000)/1000,x.note])]],
     ['1_직원명부',[STAFF_COLS.map(c=>({spec:'전문의(Y/N)',type:'신고형태(상근/비상근)',hours:'실제 주당 근무시간',days:'실제 주당 근무일수',license:'면허 확인(Y/N)',contract:'계약기간(개월)'}[c.k]||c.h)),...S.staff.map(p=>STAFF_COLS.map(c=>p[c.k]))]],
     ['2_부재기록',[['직원ID','시작일','종료일','연속 일수','사유'],...S.absences.map(a=>{const s=dval(a.start),e=dval(a.end);return [a.id,a.start,a.end,isFinite(s)&&isFinite(e)?Math.round((e-s)/DAY)+1:'',a.reason];})]],
+    ['8_근무표',[IMP.shifts.f.map(x=>x[1]),...S.shifts.map(r=>IMP.shifts.f.map(([k])=>r[k]??''))]],
     ['3_법인카드',[['승인일','직원ID','가맹점','업종','병원과 거리(km)','해외(Y/N)','근무시간 중(Y/N)','금액'],...S.cards.map(c=>CARD_COLS.map(k=>c[k.k]))]],
     ['4_입원환자수',[['시작일','종료일','일평균 입원환자 수','메모'],...S.patientRows.map(p=>[p.start,p.end,p.count,p.memo])]],
     ['7_환자군점검',[PG_KEYS.map(k=>PG_LABEL[k]),...S.pgroups.map(p=>PG_KEYS.map(k=>p[k]??''))]],
@@ -1824,7 +1909,7 @@ function answerBtn(){ $('btnAnswer').hidden=!(S.answer&&S.answer.length); }
 // 전체 초기화: 확인 두 번
 $('btnResetAll').onclick=async()=>{
   const n=DATA_TABS.reduce((s,k)=>s+S[k].length,0), nq=qsCount();
-  if (!await askConfirm('전체 초기화 (1/2)', `다음을 모두 지웁니다: 직원명부 · 부재기록 · 법인카드 · 입원환자 수 · 환자별 입원 · 환자군 · 분기별 통보서와 청구 항목 · 공개정보 · 판정결과.<br>지금 자료 <b>${n.toLocaleString('ko-KR')}건</b>, 분기 설정 ${nq}개.<br><span class="small">연도별 기준표(단가·점수)와 등급별 가감률은 지우지 않습니다.</span>`, '다음', true)) return;
+  if (!await askConfirm('전체 초기화 (1/2)', `다음을 모두 지웁니다: 직원명부 · 부재기록 · 근무표 · 법인카드 · 입원환자 수 · 환자별 입원 · 환자군 · 분기별 통보서와 청구 항목 · 공개정보 · 판정결과.<br>지금 자료 <b>${n.toLocaleString('ko-KR')}건</b>, 분기 설정 ${nq}개.<br><span class="small">연도별 기준표(단가·점수)와 등급별 가감률은 지우지 않습니다.</span>`, '다음', true)) return;
   if (!await askConfirm('전체 초기화 (2/2) — 마지막 확인', '지운 자료는 되돌릴 수 없습니다. 필요하면 취소하고 먼저 「전체 백업 저장」을 누르세요.<br><b>정말 모두 지울까요?</b>', '모두 지우기', true)) return;
   resetAll(S); freshView(); renderPubCard(); setPubStatus('');
   setStatus(`전체 초기화했습니다 — 자료 ${n.toLocaleString('ko-KR')}건과 분기 설정 ${nq}개를 지웠습니다. 연도별 기준표는 그대로입니다.`);

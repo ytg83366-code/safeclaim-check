@@ -356,3 +356,29 @@ function sample(){
     '2027Q1':{...defaultQS(), docDecl:'1', nurDecl:'5'},
   };
 }
+
+/* ===================== 작은 예시의 근무표 (2026년 4분기 산정 기간 6/15~9/14, 가상) =====================
+   직원명부의 주당 일수·시간대로 평일 근무를 만들고, 부재기록 날은 「연차」로 적음. 대조용으로 심은 사례:
+   X01 주 4일만 근무(상근 미달) · N06 주 3일(직원명부 32시간과 다름) · N05 근무표상 외래 근무(병동 신고)
+   L01 근무 기록 없음 · P01 부재 기간(8/10)에 근무 기록 · N02 퇴사(6/30) 후 7/15 근무 기록 · Z99 직원명부에 없는 ID */
+function sampleShifts(S){
+  const out=[], s0=dval('2026-06-15'), e0=dval('2026-09-14');
+  const plantDays={X01:4, N06:3}, absOn=(id,t)=>S.absences.some(a=>a.id===id&&t>=dval(a.start)&&t<=dval(a.end));
+  for (const p of S.staff){
+    if (p.id==='L01') continue;
+    const days=plantDays[p.id]||Math.max(1,Math.round(num(p.days)||5)), perDay=round2((num(p.hours)||40)/(num(p.days)||5));
+    const hire=dval(p.hire), quit=dval(p.quit), dept=p.id==='N05'?'외래':(p.realPlace||p.declPlace||p.job);
+    for (let t=s0;t<=e0;t+=DAY){
+      if (isFinite(hire)&&t<hire) continue; if (isFinite(quit)&&t>quit) continue;
+      const wd=(new Date(t).getUTCDay()+6)%7;   // 월=0
+      if (wd>=days) continue;
+      if (absOn(p.id,t)){ out.push({id:p.id,date:dstr(t),kind:'연차',start:'',end:'',hours:'',dept,memo:'부재기록 날'}); continue; }
+      const st=9, en=st+perDay+(perDay>=8?1:0);   // 8시간 이상이면 점심 1시간 포함
+      out.push({id:p.id,date:dstr(t),kind:'근무',start:`${String(st).padStart(2,'0')}:00`,end:`${String(Math.floor(en)).padStart(2,'0')}:${String(Math.round((en%1)*60)).padStart(2,'0')}`,hours:perDay,dept,memo:''});
+    }
+  }
+  out.push({id:'P01',date:'2026-08-10',kind:'근무',start:'09:00',end:'18:00',hours:8,dept:'물리치료실',memo:'심은 사례: 부재 기간 중 근무 기록'});
+  out.push({id:'N02',date:'2026-07-15',kind:'근무',start:'09:00',end:'18:00',hours:8,dept:'병동',memo:'심은 사례: 퇴사 후 근무 기록'});
+  out.push({id:'Z99',date:'2026-07-01',kind:'근무',start:'22:00',end:'07:00',hours:'',dept:'병동',memo:'심은 사례: 직원명부에 없는 ID (밤 근무)'});
+  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id<b.id?-1:1);
+}

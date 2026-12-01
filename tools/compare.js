@@ -17,8 +17,10 @@ global.DOMParser=class{parseFromString(s){const root=new El('#',{},null);let cur
   while((m=re.exec(s))){if(m[5]!=null){cur.text+=unx(m[5]);continue;}if(!m[2])continue;if(m[1]){cur=cur.parent||root;continue;}
   const a={};for(const x of (m[3]||'').matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g))a[x[1]]=unx(x[2]);const e=new El(m[2],a,cur);cur.children.push(e);if(!m[4])cur=e;}return root;}};
 
+const sampleJs = fs.readFileSync(path.join(ROOT, 'sample-data.js'), 'utf8');   // [12] 가상 데이터 생성기는 별도 파일
 const code = `
 ${cut('/* ===================== ENGINE START', '/* ===================== 화면')}
+${sampleJs}
 const KIND={risk:'환수 위험',miss:'청구 누락',warn:'주의'};
 const curQS = () => { const k=\`\${S.year}Q\${S.q}\`; return S.quarters[k]=Object.assign(defaultQS(), S.quarters[k]||{}); };
 ${cut('/* 환자군 분류 점검 — 환자 상세 입력 폼 */', 'function renderPgForm')}

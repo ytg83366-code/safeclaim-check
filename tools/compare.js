@@ -51,11 +51,11 @@ function runAll(label){
 function compare(answer, found){
   const exp = new Map(answer.map(a=>[a.key,a]));
   const byType = {};
-  const T = t => byType[t] = byType[t] || {type:t, expected:0, found:0, missed:0, wrongKind:0, falsePos:0, expAmt:0, gotAmt:0, missedKeys:[], fpKeys:[]};
+  const T = t => byType[t] = byType[t] || {type:t, expected:0, found:0, missed:0, wrongKind:0, falsePos:0, expAmt:0, gotAmt:0, amtN:0, amtOK:0, missedKeys:[], fpKeys:[], amtBad:[]};
   for (const a of answer){ const t=T(a.type); t.expected++; t.expAmt+=a.amount||0; const g=found.get(a.key);
     if (!g){ t.missed++; t.missedKeys.push(a.key); continue; }
     if (g.kind!==a.kind){ t.wrongKind++; t.missedKeys.push(a.key+' (판정 '+g.kind+')'); } else t.found++;
-    t.gotAmt+=g.amt||0; }
+    t.gotAmt+=g.amt||0; if (a.amount!=null){ t.amtN++; if (g.amt===a.amount) t.amtOK++; else t.amtBad.push(a.key+' 정답 '+a.amount+' / 도구 '+g.amt); } }
   for (const [k,g] of found){ if (exp.has(k)) continue; const t=T(g.type); t.falsePos++; t.fpKeys.push(k); }
   return Object.values(byType);
 }
@@ -92,10 +92,10 @@ function compare(answer, found){
 
   // 보고서
   const fmt = n => n==null?'':Number(n).toLocaleString('ko-KR');
-  const table = res => ['| 유형 | 정답 | 찾음 | 놓침 | 잘못 잡음 | 정답 금액 | 도구 금액 | 금액 차이 |','|---|---:|---:|---:|---:|---:|---:|---:|',
-    ...res.sort((a,b)=>a.type.localeCompare(b.type,'ko')).map(t=>`| ${t.type} | ${t.expected} | ${t.found} | ${t.missed+t.wrongKind} | ${t.falsePos} | ${fmt(t.expAmt)} | ${fmt(t.gotAmt)} | ${fmt(t.gotAmt-t.expAmt)} |`),
-    (()=>{ const s=k=>res.reduce((a,t)=>a+t[k],0); return `| **합계** | **${s('expected')}** | **${s('found')}** | **${s('missed')+s('wrongKind')}** | **${s('falsePos')}** | **${fmt(s('expAmt'))}** | **${fmt(s('gotAmt'))}** | **${fmt(s('gotAmt')-s('expAmt'))}** |`; })()].join('\n');
-  const issues = res => res.filter(t=>t.missedKeys.length||t.fpKeys.length).map(t=>`- ${t.type}: 놓침 ${t.missedKeys.slice(0,5).join(', ')} / 잘못 잡음 ${t.fpKeys.slice(0,5).join(', ')}`).join('\n') || '- 없음';
+  const table = res => ['| 유형 | 정답 | 찾음 | 놓침 | 잘못 잡음 | 정답 금액 | 도구 금액 | 금액 차이 | 금액 일치 |','|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+    ...res.sort((a,b)=>a.type.localeCompare(b.type,'ko')).map(t=>`| ${t.type} | ${t.expected} | ${t.found} | ${t.missed+t.wrongKind} | ${t.falsePos} | ${fmt(t.expAmt)} | ${fmt(t.gotAmt)} | ${fmt(t.gotAmt-t.expAmt)} | ${t.amtN?t.amtOK+'/'+t.amtN:'–'} |`),
+    (()=>{ const s=k=>res.reduce((a,t)=>a+t[k],0); return `| **합계** | **${s('expected')}** | **${s('found')}** | **${s('missed')+s('wrongKind')}** | **${s('falsePos')}** | **${fmt(s('expAmt'))}** | **${fmt(s('gotAmt'))}** | **${fmt(s('gotAmt')-s('expAmt'))}** | **${s('amtOK')}/${s('amtN')} (${(s('amtOK')/s('amtN')*100).toFixed(1)}%)** |`; })()].join('\n');
+  const issues = res => res.filter(t=>t.missedKeys.length||t.fpKeys.length||t.amtBad.length).map(t=>`- ${t.type}: 놓침 ${t.missedKeys.slice(0,5).join(', ')||'없음'} / 잘못 잡음 ${t.fpKeys.slice(0,5).join(', ')||'없음'} / 금액 불일치 ${t.amtBad.slice(0,5).join(', ')||'없음'}`).join('\n') || '- 놓침·잘못 잡음·금액 불일치 없음';
   const qTable = ['| 분기 | 입원환자 | 환수 위험 | 환수 금액 | 청구 누락 | 누락 금액 | 금액 내역표 합계 일치 |','|---|---:|---:|---:|---:|---:|:-:|', ...run1.perQ.map(p=>`| ${p.qk} | ${p.P||'입력 필요'} | ${p.risk} | ${fmt(p.riskAmt)} | ${p.miss} | ${fmt(p.missAmt)} | ${p.amtOK?'✅':'❌'} |`)].join('\n');
   const md = `# 정답표 대조 결과 (가상 데이터)
 
@@ -119,7 +119,9 @@ ${issues(res2)}
 ${qTable}
 `;
   fs.writeFileSync(path.join(ROOT,'COMPARE_RESULTS.md'), md);
-  const sum = res => res.reduce((a,t)=>({exp:a.exp+t.expected, ok:a.ok+t.found, miss:a.miss+t.missed+t.wrongKind, fp:a.fp+t.falsePos, d:a.d+(t.gotAmt-t.expAmt)}),{exp:0,ok:0,miss:0,fp:0,d:0});
+  const sum = res => res.reduce((a,t)=>({exp:a.exp+t.expected, ok:a.ok+t.found, miss:a.miss+t.missed+t.wrongKind, fp:a.fp+t.falsePos, d:a.d+(t.gotAmt-t.expAmt), expAmt:a.expAmt+t.expAmt, amtN:a.amtN+t.amtN, amtOK:a.amtOK+t.amtOK}),{exp:0,ok:0,miss:0,fp:0,d:0,expAmt:0,amtN:0,amtOK:0});
+  const byYear={}; run1.perQ.forEach(p=>{ const y=p.qk.slice(0,4); const b=byYear[y]=byYear[y]||{risk:0,riskAmt:0,miss:0,missAmt:0}; b.risk+=p.risk; b.riskAmt+=p.riskAmt; b.miss+=p.miss; b.missAmt+=p.missAmt; });
+  if (process.env.OUT_JSON) fs.writeFileSync(process.env.OUT_JSON, JSON.stringify({total, answer:g.answer.length, run1:sum(res1), run2:sum(res2), byYear, types:res1.map(t=>({type:t.type,expected:t.expected,found:t.found,missed:t.missed+t.wrongKind,fp:t.falsePos,expAmt:t.expAmt,gotAmt:t.gotAmt,amtN:t.amtN,amtOK:t.amtOK}))},null,1));
   console.log('total records', total, 'answer rows', g.answer.length);
   console.log('run1', JSON.stringify(sum(res1)), run1.ms+'ms', 'amtTable all OK:', run1.perQ.every(p=>p.amtOK));
   console.log('run2', JSON.stringify(sum(res2)), run2.ms+'ms');

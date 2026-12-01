@@ -1,6 +1,6 @@
 // Runs the page's own engine + xlsx code in Node and checks every rule.
 const fs = require('fs');
-const [,, htmlPath, protoPath, outPath] = process.argv;
+const [,, htmlPath, protoPath, outPath, pubPath] = process.argv;
 const html = fs.readFileSync(htmlPath, 'utf8');
 const js = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const cut = (a, b) => { const i = js.indexOf(a), j = js.indexOf(b, i); if (i < 0 || j < 0) throw new Error('marker ' + a); return js.slice(i, j); };
@@ -24,7 +24,7 @@ ${cut('const PRICE_FIELDS', 'function syncSettings')}
 ${cut('/* ===== 금액 내역표 ===== */', '/* ===== 데이터 연도 범위')}
 ${cut('async function unzip', "$('file').onchange")}
 ${cut('const CRC=', "$('btnExport').onclick")}
-return {S, feeOf, defaultFee, pgCriteria, PG_ORDER, buildAmtRows, amtTotals, genSample, sample, emptyState, compute, quarterInfo, hourConv, gradeDoc, gradeNur, round2, docWeight, nurseWeight, dietWeight, dval, defaultQS, readXlsx, importSheets, buildWorkbook};`;
+return {S, pubFromRow, pubQuarterKey, feeOf, defaultFee, pgCriteria, PG_ORDER, buildAmtRows, amtTotals, genSample, sample, emptyState, compute, quarterInfo, hourConv, gradeDoc, gradeNur, round2, docWeight, nurseWeight, dietWeight, dval, defaultQS, readXlsx, importSheets, buildWorkbook};`;
 const E = new Function(code)();
 const {S, sample, compute} = E;
 
@@ -211,6 +211,24 @@ r = mv24(!mv24(false).rnOK);   // 요건과 반대로 청구해 간호사 비율
 T('2024년 분기 금액', '작은 예시를 2024년 4분기로 옮김: 간호사 비율 가산 2,000원(원 단위)과 간호 등급 차액(점수 × 81.2원)', '간호사 비율 6,697,600원(2026과 같음), 간호 차액은 21,927원 기준', () => { const n=r.F.find(f=>f.rule==='nurRatio'), g=r.F.find(f=>f.rule==='nurGrade'); const exp=g?Math.round(Math.abs(r.nur.declRate-r.nur.realRate)/100*21927*r.P*92):null; return {actual:`${n?.amt} / ${g?.amt} (기대 ${exp}) / ${g?.feeYear} ${g?.feeUnit}`, ok:n?.amt===6697600&&g&&g.amt===exp&&g.feeYear===2024&&g.feeUnit==='81.2원/점'}; });
 { const big=E.genSample(); const row=big.answer.find(a=>a.key==='nurGrade|병원|2024Q3'); const m=row&&row.note.match(/환자 ([\d.]+)/); const P=m?+m[1]:NaN;
   T('정답표 2024년 금액 손계산', '2024년 3분기 간호 1→2등급 (가감률 차 10%)', '10% × 21,927원 × 환자 수 × 92일', () => { const exp=Math.round(0.10*21927*P*92); return {actual:`${row?.amount} (손계산 ${exp})`, ok:row&&row.amount===exp}; }); }
+
+// ===== [13] 공개정보 =====
+if (pubPath && fs.existsSync(pubPath)) {
+  const live = JSON.parse(fs.readFileSync(pubPath,'utf8')); const row = live.items.find(x=>x.name==='시흥더봄요양병원');
+  const p = E.pubFromRow(row);
+  T('G. 시흥더봄요양병원 공개정보', '돌봄길 서버 facilities.php 검색 결과를 변환', '간호 1등급 · 의사 1등급 · 총 의사 4명 · 총 병상 200개', () => { const a=`간호 ${p.grades.nur} · 의사 ${p.grades.doc} · 의사 ${p.staff.doctors}명 · 병상 ${p.beds.total}개`; return {actual:a, ok:a==='간호 1 · 의사 1 · 의사 4명 · 병상 200개'}; });
+  T('공개정보 인력·병상 항목', '전문의·약사·물리·작업·사회복지·영양·조리 / 상급·일반·격리·물리치료실 병상', '값이 모두 채워짐', () => { const a=`전문의 ${p.staff.specialists} 약사 ${p.staff.pharmacist} 물리 ${p.staff.pt} 작업 ${p.staff.ot} 사회복지 ${p.staff.sw} 영양 ${p.staff.dietitian} 조리 ${p.staff.cook} / 상급 ${p.beds.premium} 일반 ${p.beds.general} 격리 ${p.beds.isolation} 물리 ${p.beds.pt} / ${p.equipment.map(e=>e.name+' '+e.count).join(',')}`; return {actual:a, ok:p.beds.premium+p.beds.general===199 && p.staff.pharmacist===0 && p.equipment.length>0}; });
+  T('공개 기준 분기', `기준일 ${p.asOf}`, '그 날짜가 속한 분기', () => { const k=E.pubQuarterKey(p); const d=new Date(p.asOf+'T00:00:00Z'); return {actual:k, ok:k===`${d.getUTCFullYear()}Q${Math.floor(d.getUTCMonth()/3)+1}`}; });
+  r = fresh(2026, 4, s => { s.pub = {...p, asOf:'2026-11-19'}; });
+  T('공개 등급 vs 직원명부 계산', '작은 예시 2026년 4분기 (직원명부 계산 의사 2·간호 2등급) vs 공개 1·1등급', '공개 등급 불일치 주의 2건', () => { const a=r.F.filter(f=>f.rule==='pubGrade').map(f=>f.sub).sort().join(','); return {actual:a, ok:a==='doc,nur'}; });
+  T('공개 약사 0명 + 필요인력 청구', '4분기 필요인력 보상 청구 중', '주의 1건', () => ({actual:cnt(r.F,'pubNeed')+'건', ok:cnt(r.F,'pubNeed')===1}));
+  T('공개 인력 수 vs 직원명부', '2026-11-19 재직 직원과 공개 인력 비교', '약사·물리치료사 등 다른 직종마다 주의', () => { const a=r.F.filter(f=>f.rule==='pubStaff').map(f=>f.sub).join(','); return {actual:a, ok:/약사/.test(a)&&/물리치료사/.test(a)&&!/^의사,/.test(a)}; });
+  T('공개정보는 요약 건수에 안 들어감', '환수 위험·청구 누락 건수', '공개정보 없을 때와 같음', () => { const base=fresh(2026,4); const k=x=>x.F.filter(f=>f.scope!=='static'&&(f.kind==='risk'||f.kind==='miss')).length; return {actual:`${k(r)} / ${k(base)}`, ok:k(r)===k(base)}; });
+  r = fresh(2026, 3, s => { s.pub = {...p, asOf:'2026-11-19'}; });
+  T('다른 분기에는 등급 대조 안 함', '2026년 3분기 보기', '공개 등급 불일치 0건', () => ({actual:cnt(r.F,'pubGrade')+'건', ok:cnt(r.F,'pubGrade')===0}));
+}
+r = fresh(2026, 4);
+T('공개정보 없이도 동작', '인터넷 없음 (공개정보 없음)', '판정 정상, 공개 항목 0건', () => { const a=r.F.filter(f=>f.src==='pub').length; return {actual:`${a}건, 환수 ${r.F.filter(f=>f.kind==='risk'&&f.scope!=='static').length}건`, ok:a===0}; });
 
 // ===== 엑셀 =====
 (async () => {

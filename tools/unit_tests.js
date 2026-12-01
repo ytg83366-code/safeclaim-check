@@ -26,7 +26,7 @@ ${cut('const PRICE_FIELDS', 'function syncSettings')}
 ${cut('/* ===== 금액 내역표 ===== */', '/* ===== 데이터 연도 범위')}
 ${cut('async function unzip', "$('file').onchange")}
 ${cut('const CRC=', "$('btnExport').onclick")}
-return {S, toDate, pubNorm, pubQueries, pubFilter, resetAll, resetTab, makeBackup, restoreBackup, DATA_TABS, IMP, suggestMap, mapFromSaved, mapToSaved, detectHeader, sensitiveCols, convertRows, decodeText, parseCSV, templateSheets, templateWorkbook, compareAnswer, pubFromRow, pubQuarterKey, feeOf, defaultFee, pgCriteria, PG_ORDER, buildAmtRows, amtTotals, genSample, sample, emptyState, compute, quarterInfo, hourConv, gradeDoc, gradeNur, round2, docWeight, nurseWeight, dietWeight, dval, defaultQS, readXlsx, importSheets, buildWorkbook};`;
+return {S, sampleShifts, shiftHours, toDate, pubNorm, pubQueries, pubFilter, resetAll, resetTab, makeBackup, restoreBackup, DATA_TABS, IMP, suggestMap, mapFromSaved, mapToSaved, detectHeader, sensitiveCols, convertRows, decodeText, parseCSV, templateSheets, templateWorkbook, compareAnswer, pubFromRow, pubQuarterKey, feeOf, defaultFee, pgCriteria, PG_ORDER, buildAmtRows, amtTotals, genSample, sample, emptyState, compute, quarterInfo, hourConv, gradeDoc, gradeNur, round2, docWeight, nurseWeight, dietWeight, dval, defaultQS, readXlsx, importSheets, buildWorkbook};`;
 const E = new Function(code)();
 const {S, sample, compute} = E;
 
@@ -266,7 +266,7 @@ T('머리글 줄 찾기', '1줄 제목, 2줄 빈 줄, 3줄 머리글', '3번째 
   T('CSV 읽기', 'UTF-8(BOM)·따옴표 안 쉼표·줄바꿈·"" / EUC-KR 바이트', '3줄, 「홍, 길동」, 줄바꿈 유지, 따옴표 "a" / EUC-KR → 가,A', () => ({actual:`${rows.length}줄 · ${rows[1][1]} · ${JSON.stringify(rows[1][2])} · ${rows[2][2]} / ${ek}`, ok:rows.length===3&&rows[1][1]==='홍, 길동'&&rows[1][2]==='줄1\n줄2'&&rows[2][2]==='따옴표 "a"'&&ek==='가,A'})); }
 sample(); S.fee['2026'].unit=99; S.pub={name:'공개(가상)'}; S.answer=[1];
 E.resetAll(S);
-T('전체 초기화', '작은 예시 + 공개정보 + 2026년 단가를 99원으로 고친 뒤 전체 초기화', '자료·분기 설정·공개정보·정답표 0, 기준표(99원)는 남음', () => { const a=`${E.DATA_TABS.map(k=>S[k].length).join('·')} / 분기 ${Object.keys(S.quarters).length} / 공개 ${S.pub} / 정답 ${S.answer} / 2026년 단가 ${S.fee['2026'].unit}`; return {actual:a, ok:a==='0·0·0·0·0·0 / 분기 0 / 공개 null / 정답 undefined / 2026년 단가 99'}; });
+T('전체 초기화', '작은 예시 + 공개정보 + 2026년 단가를 99원으로 고친 뒤 전체 초기화', '자료·분기 설정·공개정보·정답표 0, 기준표(99원)는 남음', () => { const a=`${E.DATA_TABS.map(k=>S[k].length).join('·')} / 분기 ${Object.keys(S.quarters).length} / 공개 ${S.pub} / 정답 ${S.answer} / 2026년 단가 ${S.fee['2026'].unit}`; return {actual:a, ok:a==='0·0·0·0·0·0·0 / 분기 0 / 공개 null / 정답 undefined / 2026년 단가 99'}; });
 sample(); E.resetTab(S,'cards');
 T('탭별 초기화', '작은 예시에서 법인카드 탭만 비우기', '카드 0, 직원 20명 그대로', () => ({actual:`카드 ${S.cards.length} · 직원 ${S.staff.length} · 부재 ${S.absences.length}`, ok:S.cards.length===0&&S.staff.length===20&&S.absences.length===4}));
 { sample(); S.year=2026; S.q=4; S.pub={name:'공개(가상)',grades:{},staff:{},beds:{},equipment:[]}; const fp=()=>compute(S).F.map(f=>f.rule+f.id+f.kind+f.amt).sort().join('|'); const before=fp();
@@ -275,6 +275,24 @@ T('탭별 초기화', '작은 예시에서 법인카드 탭만 비우기', '카�
   T('전체 백업 저장·불러오기', '작은 예시(공개정보 포함) 백업 JSON → 빈 상태에서 복원', '판정 결과·분기 설정·공개정보 동일, 다른 파일은 거부', () => ({actual:`${before===after?'동일':'다름'} · 1분기 간호 ${S.quarters['2027Q1']?.nurDecl}등급 · 공개 ${S.pub?.name} · 다른 파일: ${rej}`, ok:before===after&&S.quarters['2027Q1']?.nurDecl==='5'&&S.pub?.name==='공개(가상)'&&/백업 파일이 아닙니다/.test(rej)})); }
 T('검색어 띄어쓰기', '「소래 푸른 숲」', '서버에 「소래푸른숲」·원문·「소래」로 물음', () => { const a=E.pubQueries('소래 푸른 숲').join(' | '); return {actual:a, ok:a==='소래푸른숲 | 소래 푸른 숲 | 소래'}; });
 T('띄어쓰기 무시 비교', '후보: 소래푸른숲요양병원 · 소래 푸른숲 요양병원 · 푸른숲요양병원 · 소래요양병원 (+ 중복 1)', '앞의 두 곳만', () => { const it=[{id:1,name:'소래푸른숲요양병원'},{id:2,name:'소래 푸른숲 요양병원'},{id:3,name:'푸른숲요양병원'},{id:4,name:'소래요양병원'},{id:1,name:'소래푸른숲요양병원'}]; const a=E.pubFilter(it,'소래 푸른 숲').map(x=>x.name).join(', '); return {actual:a, ok:a==='소래푸른숲요양병원, 소래 푸른숲 요양병원'}; });
+
+// ===== 9인실 감산 값이 없을 때 · 근무표 대조 =====
+r = fresh(2026, 4, s => { s.inpatients.find(p=>p.pid==='P004').roomCut=''; });
+T('9인실 감산 값 없음', 'P004 10인 병실, 「9인 이상 병실 감산 적용」 빈칸', '환수 위험 아님 → 「확인 필요」 주의(금액 없음)', () => { const f=r.F.filter(f=>f.id==='PT:P004'); const a=f.map(x=>`${x.rule}:${x.kind}:${x.amt}`).join(','); return {actual:a, ok:a==='roomCheck:warn:null'}; });
+r = fresh(2026, 4);
+T('9인실 감산 N', 'P004 10인 병실, 감산 적용 N (기존)', '환수 위험 그대로', () => { const f=r.F.find(f=>f.id==='PT:P004'); return {actual:`${f?.rule}:${f?.kind}:${f?.amt}`, ok:f?.rule==='roomCut'&&f?.kind==='risk'&&f?.amt>0}; });
+{ const rows=[['환자ID','입원일','환자군','병실 인원'],['A1','2026-09-01','의료중도',10]]; const res=E.convertRows('inpatients',rows,0,E.suggestMap('inpatients',rows[0]),{mode:'replace'});
+  T('감산 열 없는 파일 가져오기', '환자별 입원 파일에 「9인 이상 병실 감산」 열이 없음', '빈칸으로 들어감(N으로 채우지 않음)', () => ({actual:JSON.stringify(res.ok[0].roomCut), ok:res.ok[0].roomCut===''})); }
+T('근무시간 계산', '22:00~07:00 밤 근무 / 09:00~18:00 / 근무시간 7.5 입력 / 연차 / OFF / 엑셀 시각 0.375~0.75', '9 / 9 / 7.5 / 0 / 0 / 9시간', () => { const a=[{start:'22:00',end:'07:00'},{start:'09:00',end:'18:00'},{start:'09:00',end:'18:00',hours:7.5},{kind:'연차',start:'09:00',end:'18:00'},{kind:'OFF'},{start:0.375,end:0.75}].map(E.shiftHours).join(' / '); return {actual:a, ok:a==='9 / 9 / 7.5 / 0 / 0 / 9'}; });
+{ const rows=[['사번','근무일자','듀티','출근시각','퇴근시각','근무부서'],['N01','20260701','D','0830','1730','3병동'],['N01','2026-07-02','N','25:00','07:00','3병동']]; const m=E.suggestMap('shifts',rows[0]); const res=E.convertRows('shifts',rows,0,m,{mode:'replace'});
+  T('근무표 가져오기', '사번·근무일자·듀티·출근시각·퇴근시각·근무부서 (시각 0830, 잘못된 25:00)', '자동 연결 + 08:30~17:30 + 시각 오류 1줄', () => ({actual:`${JSON.stringify(m)} / ${res.ok.map(o=>`${o.id} ${o.date} ${o.kind} ${o.start}~${o.end} ${o.dept}`).join(',')} / ${res.probs.map(p=>p.line+'줄 '+p.msg).join(',')}`, ok:m.id===0&&m.date===1&&m.kind===2&&m.start===3&&m.end===4&&m.dept===5&&res.ok.length===1&&res.ok[0].start==='08:30'&&res.ok[0].end==='17:30'&&/시각 형식 오류 "25:00"/.test(res.probs[0]?.msg||'')})); }
+{ sample(); const base=compute(S); S.shifts=E.sampleShifts(S); const rs=compute(S); const sf=rs.F.filter(f=>f.src==='shift'), key=f=>`${f.rule}:${f.kind}:${f.id}`;
+  const exp='shiftFull:risk:D02,shiftFull:risk:X01,shiftFull:risk:Y01,shiftGap:warn:N06,shiftNone:risk:L01,shiftOnAbs:warn:P01,shiftOutEmp:warn:N02,shiftPlace:risk:N05,shiftUnknown:warn:Z99';
+  T('근무표 대조 (작은 예시 2026년 4분기)', `가상 근무표 ${S.shifts.length}건: X01 주 4일 · N06 주 3일 · N05 외래 근무 · L01 기록 없음 · P01 부재 중 근무 · N02 퇴사 후 근무 · Z99 명부에 없음`, exp.replace(/,/g,' · '), () => { const a=sf.map(key).sort().join(','); return {actual:a.replace(/,/g,' · '), ok:a===exp}; });
+  T('근무표 주 평균 계산', 'X01 상근 40시간 신고, 근무표 평일 4일 × 8시간', '424시간 ÷ 92일 × 7 = 주 32.3시간 → 36시간 미만 환수 위험', () => { const f=sf.find(f=>f.id==='X01'); return {actual:f?.title, ok:/주 32\.3시간/.test(f?.title||'')&&/424시간 ÷ 근무 가능일 92일/.test(f?.det||'')}; });
+  T('근무표는 다른 판정을 바꾸지 않음', '근무표를 넣기 전과 후', '근무표 항목만 더해짐', () => { const k=x=>x.F.filter(f=>f.src!=='shift').map(f=>f.rule+f.id+f.kind+f.amt).sort().join('|'); return {actual:`${k(base)===k(rs)?'같음':'다름'} · 근무표 항목 ${sf.length}건`, ok:k(base)===k(rs)}; });
+  const r1=(()=>{ S.year=2027; S.q=1; const x=compute(S); S.year=2026; S.q=4; return x; })();
+  T('근무표 없는 분기', '2027년 1분기 (근무표는 2026년 6~9월뿐)', '「기록 없음」 등 근무표 위험 0건', () => { const a=r1.F.filter(f=>f.src==='shift'&&f.kind==='risk').length; return {actual:a+'건', ok:a===0}; }); }
 
 // ===== 엑셀 =====
 (async () => {
@@ -298,7 +316,7 @@ T('띄어쓰기 무시 비교', '후보: 소래푸른숲요양병원 · 소래 �
   const g=E.genSample(); E.emptyState(); Object.assign(S,g.data); S.answer=g.answer;
   const tF=Date.now(), cr=await E.compareAnswer(S, S.answer), msF=Date.now()-tF;
   SUMMARY.F={afterReset, total:cr.total, ok:cr.ok, missed:cr.missed.length, wrong:cr.wrong.length, fp:cr.fp.length, amtN:cr.amtN, amtOK:cr.amtOK, expAmt:cr.expAmt, gotAmt:cr.gotAmt, ms:msF};
-  T('F. 처음부터 끝까지', '전체 초기화 → 가상 예시 데이터(5년치) → 20개 분기 판정 → 정답표 대조', '초기화 후 0건 → 정답 모두 맞힘, 놓침·잘못 잡음 0, 금액 모두 일치', () => ({actual:`초기화 후 자료·분기·공개 ${afterReset} / 맞힘 ${cr.ok}/${cr.total} · 놓침 ${cr.missed.length} · 종류 다름 ${cr.wrong.length} · 잘못 잡음 ${cr.fp.length} · 금액 ${cr.amtOK}/${cr.amtN} (${(msF/1000).toFixed(1)}초)`, ok:afterReset==='0000000null'&&cr.ok===cr.total&&!cr.missed.length&&!cr.wrong.length&&!cr.fp.length&&cr.amtOK===cr.amtN}));
+  T('F. 처음부터 끝까지', '전체 초기화 → 가상 예시 데이터(5년치) → 20개 분기 판정 → 정답표 대조', '초기화 후 0건 → 정답 모두 맞힘, 놓침·잘못 잡음 0, 금액 모두 일치', () => ({actual:`초기화 후 자료·분기·공개 ${afterReset} / 맞힘 ${cr.ok}/${cr.total} · 놓침 ${cr.missed.length} · 종류 다름 ${cr.wrong.length} · 잘못 잡음 ${cr.fp.length} · 금액 ${cr.amtOK}/${cr.amtN} (${(msF/1000).toFixed(1)}초)`, ok:afterReset==='00000000null'&&cr.ok===cr.total&&!cr.missed.length&&!cr.wrong.length&&!cr.fp.length&&cr.amtOK===cr.amtN}));
 
   const pass = results.filter(x=>x.ok).length;
   const md = [`| # | 규칙 | 시험 내용 | 기대 결과 | 실제 결과 | 통과 |`, `|---|---|---|---|---|---|`, ...results.map(x=>`| ${x.n} | ${x.rule} | ${x.test} | ${x.expect} | ${x.actual} | ${x.ok?'✅':'❌'} |`)].join('\n');

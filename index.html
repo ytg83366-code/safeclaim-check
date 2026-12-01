@@ -25,6 +25,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Ap
 .privacybar b{font-size:.95rem}
 .privacybar span{opacity:.85;font-size:.82rem}
 header.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.judgebar{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.judgebar .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+button.judge{font-size:1.05rem;font-weight:800;padding:10px 26px;background:var(--accent);border-color:var(--accent);color:#fff;border-radius:9px}
+button.judge:hover{background:#174d9e}
+button.judge.pulse{background:var(--amber);border-color:var(--amber);animation:jp 1.6s ease-in-out infinite}
+@keyframes jp{0%,100%{box-shadow:0 0 0 0 rgba(161,92,0,.45)}50%{box-shadow:0 0 0 7px rgba(161,92,0,0)}}
+.jstate{font-weight:800;font-size:.95rem;border-radius:999px;padding:3px 12px}
+.jstate.ok{background:var(--green-soft);color:var(--green)}
+.jstate.need{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+.jstate.err{background:var(--red);color:#fff}
 .top .wrap{padding-top:16px;padding-bottom:16px}
 h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}
 h1 small{display:block;font-size:.85rem;font-weight:400;color:var(--muted);margin-top:2px}
@@ -282,6 +292,7 @@ footer.refs li{margin:2px 0}
 </head>
 <body>
 <div class="privacybar"><div class="wrap"><b>🔒 개인정보는 이 컴퓨터 브라우저 안에서만 처리됩니다</b><span>직원·환자 자료는 서버로 보내지 않음 · 「병원 검색」 때만 공개정보 서버(care-eno.com)에 병원 이름을 보냄 · 그 밖의 네트워크는 차단(CSP) · 창을 닫으면 사라집니다(필요하면 「전체 백업 저장」) · 이 공개 페이지에는 가상 예시만 들어 있고, 버튼을 눌러야 불러옵니다</span></div></div>
+<div class="judgebar noprint"><div class="wrap"><button id="btnJudge" class="judge" title="지금 들어 있는 자료로 이 분기 판정을 다시 계산">▶ 판정 실행</button><span id="judgeState" class="jstate"></span><span id="judgeInfo" class="small"></span></div></div>
 <header class="top">
   <div class="wrap">
     <h1>요양병원 현지조사 대비 자동판정 v3 <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:.75rem;vertical-align:middle">예시는 모두 가상 데이터</span> <small>세이프클레임 1차 체크리스트 기준 · 환수 위험과 청구 누락을 함께 찾습니다</small></h1>
@@ -946,7 +957,11 @@ function compute(S){
     F.push({id,src:'abs',row:b.rows[0],rows:b.rows,date:dstr(b.s),kind:'risk',rule:'absence',title:'16일 이상 연속 부재',det:`${dstr(b.s)} ~ ${dstr(b.e)} (${b.days}일${b.rows.length>1?`, 기록 ${b.rows.length}건이 이어짐`:''})${b.reasons.length?' · '+b.reasons.join(', '):''}. 그 기간만 인력 산정에서 제외`,refs:refs(R)});
   });
   const card=cardAnalysis(S,byId);
-  F.push(...card.F.filter(f=>{ if (f.rule==='card5') return inWin(dval(f.date),dval(f.dateEnd)); const t=dval(f.date); return isFinite(t)&&inWin(t,t); }));
+  // 직원명부에 없는 ID의 카드는 결제마다 따로 두지 않고 ID별 1건으로 묶음 (다른 자료의 카드가 남아 있으면 수백 건이 되어 화면이 무거워짐)
+  const unkCard={};
+  card.F.filter(f=>{ if (f.rule==='card5') return inWin(dval(f.date),dval(f.dateEnd)); const t=dval(f.date); return isFinite(t)&&inWin(t,t); })
+    .forEach(f=>{ if (f.rule==='cardUnknown') (unkCard[f.id]=unkCard[f.id]||[]).push(f); else F.push(f); });
+  for (const id in unkCard){ const L=unkCard[id].sort((a,b)=>dval(a.date)-dval(b.date)); F.push({...L[0], rows:L.map(f=>f.row), title:`직원명부에 없는 직원ID ${id} — 법인카드 ${L.length}건`, det:`${L[0].date} ~ ${L[L.length-1].date} 결제 ${L.length}건. 직원ID가 틀렸거나 직원명부가 다른 자료일 수 있습니다. 직원ID를 확인하세요`}); }
   for (const id in card.blocks) card.blocks[id].forEach(b=>(excl[id]=excl[id]||[]).push({s:b.s,e:b.e,src:'카드 추정'}));
   const sh=shiftFindings(S,Q,staff,byId,inWin); F.push(...sh.F);
 
@@ -1220,8 +1235,31 @@ function sumPanelHtml(x){
   if (x==='risk'||x==='miss'){ const a=R.main.filter(f=>f.kind===x); return `<p class="note" style="margin-top:0">금액 있는 항목부터 큰 순서로. 항목마다 노란 박스에 문제 · 이유 · 금액 · 할 일을 적었습니다.</p>${list(a,x)}`; }
   return `<h4>상시 항목 ${R.static.length}건 — 날짜 없는 직원 항목</h4>${list(R.static,'other')}<h4>주의 ${R.main.filter(f=>f.kind==='warn').length}건</h4>${list(R.main.filter(f=>f.kind==='warn'),'other')}`;
 }
-function renderResults(){
-  R = compute(S);
+/* ===== [15] 판정 실행 — 모든 다시 그리기는 이 한 곳을 거침 =====
+   자료가 바뀌면 markDirty()로 표시 → 다음 판정에서 compute를 새로 돌림. 자료가 그대로면(탭 이동·쪽 넘김·필터) 지난 결과를 다시 씀.
+   계산 중 오류가 나면 지난 결과를 조용히 남기지 않고 판정 칸에 빨갛게 알림. */
+let dataVer=0, judgedVer=-1, lastJudge=null, judgeErr=null;
+window.__judge={runs:0, computes:0};
+function markDirty(){ dataVer++; updateJudgeBar(); }
+function renderResults(force){
+  const t0=performance.now(), key=`${S.year}Q${S.q}`, stale=force===true||judgedVer!==dataVer||!R||R.Q.key!==key;
+  window.__judge.runs++; if (stale) window.__judge.computes++;
+  const ver=dataVer;
+  try{ renderResultsCore(stale); judgeErr=null; judgedVer=ver;
+    if (stale) lastJudge={at:new Date(), ms:performance.now()-t0, q:R.Q.label, staff:S.staff.length, n:R.F.length}; }
+  catch(e){ judgeErr=e; console.error(e); }
+  updateJudgeBar();
+}
+function updateJudgeBar(){
+  const st=$('judgeState'), info=$('judgeInfo'), b=$('btnJudge'); if (!st) return;
+  const need=judgedVer!==dataVer;
+  st.className='jstate '+(judgeErr?'err':need?'need':'ok');
+  st.textContent = judgeErr ? `판정 중 오류 — ${judgeErr.message}. 「판정 실행」을 다시 눌러 주세요` : need ? '자료 변경됨, 다시 판정 필요' : '최신 판정';
+  b.classList.toggle('pulse', need||!!judgeErr);
+  const L=lastJudge; info.textContent = L ? `마지막 판정 ${L.at.getFullYear()}-${String(L.at.getMonth()+1).padStart(2,'0')}-${String(L.at.getDate()).padStart(2,'0')} ${[L.at.getHours(),L.at.getMinutes(),L.at.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')} · ${(L.ms/1000).toFixed(2)}초 · ${L.q} · 직원 ${L.staff}명 · 항목 ${L.n}건` : '아직 판정하지 않음';
+}
+function renderResultsCore(stale){
+  if (stale) R = compute(S);
   const {Q,P,pat,doc,nur,diet,need,qs} = R;
   const ALL=R.F, F=ALL.filter(f=>f.scope!=='static'), STATIC=ALL.filter(f=>f.scope==='static');   // 상시 항목은 요약 건수와 분리
   R.main=F; R.static=STATIC;
@@ -1457,7 +1495,7 @@ function renderFee(){
 }
 $('tableHost').addEventListener('change',e=>{ const k=e.target.dataset&&e.target.dataset.fee; if(!k) return; const [y,f]=k.split('|'), t=S.fee[y], v=e.target.value;
   if (f.startsWith('g_')) t.groups[f.slice(2)]=v===''?'':Number(v); else if (f==='checked') t.checked=yn(v)||'N'; else t[f]=v===''?'':Number(v);
-  dirty=true; renderFee(); renderResults(); });
+  dirty=true; markDirty(); renderFee(); renderResults(); });
 function cellInput(c,v){
   const a=`data-k="${c.k}"`;
   if (c.t==='num') return `<input type="number" step="any" ${a} value="${esc(v)}">`;
@@ -1563,7 +1601,7 @@ function syncGradeNotes(){ const fe=feeOf(S,S.year); document.querySelectorAll('
 
 /* 이벤트 */
 let tmr;
-function changed(){ dirty=true; clearTimeout(tmr); tmr=setTimeout(()=>{ renderResults(); renderTabs(); },120); }
+function changed(){ dirty=true; markDirty(); clearTimeout(tmr); tmr=setTimeout(()=>{ renderResults(); renderTabs(); },120); }
 $('tableHost').addEventListener('input',e=>{
   const el=e.target, tr=el.closest('tr'); if(!tr||!el.dataset.k) return;
   const row=S[curTab][+tr.dataset.i], col=TABLES[curTab].cols.find(c=>c.k===el.dataset.k);
@@ -1571,7 +1609,7 @@ $('tableHost').addEventListener('input',e=>{
 });
 $('tableHost').addEventListener('change',e=>{ if(e.target.tagName==='SELECT') changed(); });
 $('tableHost').addEventListener('click',e=>{ const pgb=e.target.closest('[data-pg]'); if(pgb){ const n=S[curTab].length, last=Math.max(0,Math.ceil(n/PAGE)-1); tPage[curTab]= pgb.dataset.pg==='end'?last:Math.min(last,Math.max(0,(tPage[curTab]||0)+(+pgb.dataset.pg))); renderTable(); renderResults(); return; }
-  const s=e.target.closest('[data-pgsel]'); if(s){ curPg=+s.dataset.pgsel; renderPgForm(); renderResults(); $('pgForm').scrollIntoView({behavior:'smooth',block:'start'}); return; } const d=e.target.closest('[data-del]'); if(!d) return; S[curTab].splice(+d.dataset.del,1); dirty=true; renderAll(); });
+  const s=e.target.closest('[data-pgsel]'); if(s){ curPg=+s.dataset.pgsel; renderPgForm(); renderResults(); $('pgForm').scrollIntoView({behavior:'smooth',block:'start'}); return; } const d=e.target.closest('[data-del]'); if(!d) return; S[curTab].splice(+d.dataset.del,1); dirty=true; markDirty(); renderAll(); });
 $('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; curTab=b.dataset.tab; renderAll(); });
 $('filters').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(!b) return; curFilter=b.dataset.f; listLimit=40; renderResults(); });
 $('summary').addEventListener('click',e=>{
@@ -1588,7 +1626,7 @@ $('btnAdd').onclick=()=>{
   if (curTab==='inpatients') Object.assign(blank,{stayCut:'Y',prior:0});
   if (curTab==='shifts') Object.assign(blank,{kind:'근무'});
   if (curTab==='cards') Object.assign(blank,{overseas:'N',duringWork:'N'});
-  S[curTab].push(blank); dirty=true; tPage[curTab]=Math.ceil(S[curTab].length/PAGE)-1; renderAll();
+  S[curTab].push(blank); dirty=true; markDirty(); tPage[curTab]=Math.ceil(S[curTab].length/PAGE)-1; renderAll();
   const last=document.querySelector('#tableHost tbody tr:last-child input,#tableHost tbody tr:last-child select'); if(last) last.focus();
 };
 $('selYear').onchange=e=>{ S.year=+e.target.value; listLimit=40; syncSettings(); changed(); };
@@ -1615,7 +1653,7 @@ function loadSampleScript(){
 const qsUsed = q => !!q && !!(q.docDecl||q.nurDecl||q.cNurse||q.cNeed||q.cDietY||q.cDietC||(q.manualP!==''&&q.manualP!=null)||q.notice===false||q.equip===false);
 const qsCount = () => Object.values(S.quarters).filter(qsUsed).length;
 const hasData = () => DATA_TABS.some(k=>S[k].length) || qsCount()>0 || !!S.pub;
-function freshView(){ dirty=false; allRes=null; $('allSection').hidden=true; $('answerBox').hidden=true; curTab='staff'; curFilter='all'; listLimit=40; curPg=0; for (const k in tPage) delete tPage[k]; pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; syncSettings(); renderAll(); answerBtn(); }
+function freshView(){ dirty=false; markDirty(); allRes=null; $('allSection').hidden=true; $('answerBox').hidden=true; curTab='staff'; curFilter='all'; listLimit=40; curPg=0; for (const k in tPage) delete tPage[k]; pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; syncSettings(); renderAll(); answerBtn(); }
 async function loadBig(){
   setStatus('가상 예시 데이터를 불러오는 중…'); const t0=performance.now();
   try{ await loadSampleScript(); }catch(e){ setStatus(e.message,true); return; }
@@ -1651,7 +1689,7 @@ async function pubSearch(){
 function renderPubList(){ const items=window._pubItems||[];
   $('pubList').innerHTML=items.length?'<div class="publist">'+items.map((it,i)=>`<button data-pub="${i}" class="${i===pubSel?'sel':''}" aria-pressed="${i===pubSel}"><b>${esc(it.name)}</b> <span class="small">${esc(it.address||'')} · 기준 ${esc(String(it.source_updated_at||'').slice(0,10))}</span>${i===pubSel?' <span class="pill pubpill">선택됨</span>':''}</button>`).join('')+'</div>':''; }
 function pickPub(i,how){ pubSel=i; renderPubList(); usePub(pubFromRow(window._pubItems[i]),how); }
-function usePub(p,how){ S.pub=p; dirty=true; renderPubCard(); renderResults(); setPubStatus(`${p.name} 공개정보 ${how} (기준 ${p.asOf||'?'})`); }
+function usePub(p,how){ S.pub=p; dirty=true; markDirty(); renderPubCard(); renderResults(); setPubStatus(`${p.name} 공개정보 ${how} (기준 ${p.asOf||'?'})`); }
 function renderPubCard(){
   const p=S.pub, host=$('pubCard'); if (!p){ host.innerHTML=''; return; }
   const tr=(k,v)=>`<tr><td>${k}</td><td>${v===''||v==null?'–':esc(String(v))}</td></tr>`;
@@ -1666,7 +1704,7 @@ function renderPubCard(){
 $('pubSearch').onclick=pubSearch;
 $('pubQ').addEventListener('keydown',e=>{ if(e.key==='Enter') pubSearch(); });
 $('pubList').addEventListener('click',e=>{ const b=e.target.closest('[data-pub]'); if(!b) return; pickPub(+b.dataset.pub,'불러옴'); });
-$('pubClear').onclick=()=>{ S.pub=null; pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; renderPubCard(); renderResults(); setPubStatus('공개정보를 지웠습니다.'); };
+$('pubClear').onclick=()=>{ S.pub=null; markDirty(); pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; renderPubCard(); renderResults(); setPubStatus('공개정보를 지웠습니다.'); };
 $('pubFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if(!fl) return;
   try{ const j=JSON.parse(await fl.text()); const row=j.items?j.items[0]:(j.item||j); if(!row||!row.name) throw new Error('병원 자료가 없습니다'); pubSel=-1; window._pubItems=[]; $('pubList').innerHTML=''; usePub(row.grades&&row.staff?row:pubFromRow(row),'파일에서 불러옴'); }
   catch(err){ setPubStatus('파일을 읽지 못했습니다: '+err.message,true); } };
@@ -1681,7 +1719,7 @@ async function importNoticeFile(fl){
   return n;
 }
 $('noticeFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if(!fl) return;
-  try{ const n=await importNoticeFile(fl); dirty=true; syncSettings(); renderResults(); if (allRes) renderAll36(); setStatus(`통보서 ${n}개 분기를 불러왔습니다 (「${fl.name}」).`); }
+  try{ const n=await importNoticeFile(fl); dirty=true; markDirty(); syncSettings(); renderResults(); if (allRes) renderAll36(); setStatus(`통보서 ${n}개 분기를 불러왔습니다 (「${fl.name}」).`); }
   catch(err){ setStatus('통보서 파일을 읽지 못했습니다: '+err.message,true); } };
 
 $('btnSmall').onclick=async()=>{ if(hasData()&&!await askConfirm('작은 예시로 바꾸기','지금 들어 있는 자료를 지우고 작은 가상 예시(직원 20명)로 바꿉니다.','바꾸기')) return;
@@ -2062,10 +2100,10 @@ $('btnResetAll').onclick=async()=>{
 // 탭별 초기화
 $('btnTabReset').onclick=async()=>{ const T=TABLES[curTab], n=(S[curTab]||[]).length; if (!n){ setStatus(`${T.label} 탭은 이미 비어 있습니다.`); return; }
   if (!await askConfirm(`${T.label} 비우기`, `${T.label} <b>${n.toLocaleString('ko-KR')}행</b>을 지웁니다. 다른 탭과 연도별 기준표는 그대로입니다.`, '비우기', true)) return;
-  resetTab(S,curTab); tPage[curTab]=0; if (curTab==='pgroups') curPg=0; dirty=true; renderAll(); setStatus(`${T.label} ${n.toLocaleString('ko-KR')}행을 지웠습니다.`); };
+  resetTab(S,curTab); tPage[curTab]=0; if (curTab==='pgroups') curPg=0; dirty=true; markDirty(); renderAll(); setStatus(`${T.label} ${n.toLocaleString('ko-KR')}행을 지웠습니다.`); };
 $('btnQReset').onclick=async()=>{ const n=qsCount(); if (!n){ setStatus('통보서·청구 항목이 이미 비어 있습니다.'); return; }
   if (!await askConfirm('통보서·청구 항목 비우기', `분기 ${n}개의 통보서 등급 · 청구 중인 가산 항목 · 직접 입력한 환자 수를 지웁니다.`, '비우기', true)) return;
-  resetTab(S,'quarters'); dirty=true; allRes=null; $('allSection').hidden=true; syncSettings(); renderResults(); setStatus(`분기 ${n}개의 통보서·청구 항목을 지웠습니다.`); };
+  resetTab(S,'quarters'); dirty=true; markDirty(); allRes=null; $('allSection').hidden=true; syncSettings(); renderResults(); setStatus(`분기 ${n}개의 통보서·청구 항목을 지웠습니다.`); };
 
 // 전체 백업
 $('btnBackup').onclick=()=>{ const b=makeBackup(S), n=Object.values(b.counts).reduce((a,c)=>a+c,0);
@@ -2152,9 +2190,15 @@ function impApply(){
   const st=IMPST, res=st.res, lab=TABLES[st.tab].label, rows=res.ok, skipped=res.bad.size;
   S[st.tab] = st.mode==='replace' ? rows : S[st.tab].concat(rows);
   let saved=false; if (st.hosp){ const all=loadMaps(); (all[st.hosp]=all[st.hosp]||{})[st.tab]=mapToSaved(st.map, st.headers); all[st.hosp]._saved=new Date().toISOString().slice(0,10); saved=saveMaps(all); try{ localStorage.setItem('safeclaim.lastHosp',st.hosp); }catch(e){} }
-  delete S.answer; answerBtn(); dirty=true; tPage[st.tab]=0; if (st.tab==='pgroups') curPg=0; modalClose(); IMPST=null; renderAll();
-  setStatus(`「${st.fname}」에서 ${lab} ${rows.length.toLocaleString('ko-KR')}행을 ${st.mode==='replace'?'교체해':'추가해'} 넣었습니다${skipped?` · 오류 ${skipped}줄 제외`:''}${res.pseudo.n?` · 개인정보 ${res.pseudo.n}개 값을 번호로 바꿈`:''}${res.rrnRemoved?` · 주민번호 모양 값 ${res.rrnRemoved}칸 지움`:''}${saved?` · 「${st.hosp}」 열 연결 저장`:''} (이 브라우저 안에서만 처리)`);
+  delete S.answer; answerBtn(); dirty=true; markDirty(); tPage[st.tab]=0; if (st.tab==='pgroups') curPg=0; modalClose(); IMPST=null; renderAll();
+  // 직원명부를 바꿨는데 다른 탭에 명부에 없는 ID 자료가 남아 있으면(이전 자료·예시) 알려 줌
+  let orphan=''; if (st.tab==='staff'){ const ids=new Set(S.staff.map(p=>String(p.id))); const n=['absences','shifts','cards'].map(k=>[TABLES[k].label,S[k].filter(r=>r.id&&!ids.has(String(r.id))).length]).filter(x=>x[1]); if (n.length) orphan=` · ⚠ 다른 탭에 직원명부에 없는 ID 자료 ${n.map(([l,c])=>`${l} ${c.toLocaleString('ko-KR')}건`).join(', ')} — 이전 자료라면 그 탭의 「비우기」`; }
+  setStatus(`「${st.fname}」에서 ${lab} ${rows.length.toLocaleString('ko-KR')}행을 ${st.mode==='replace'?'교체해':'추가해'} 넣었습니다${skipped?` · 오류 ${skipped}줄 제외`:''}${res.pseudo.n?` · 개인정보 ${res.pseudo.n}개 값을 번호로 바꿈`:''}${res.rrnRemoved?` · 주민번호 모양 값 ${res.rrnRemoved}칸 지움`:''}${saved?` · 「${st.hosp}」 열 연결 저장`:''} (이 브라우저 안에서만 처리)${orphan}`);
 }
+
+// [15] 판정 실행 버튼 — 언제든 지금 자료로 다시 계산
+$('btnJudge').onclick=()=>{ const t0=performance.now(); renderTabs(); renderTable(); renderResults(true); renderPubCard();
+  if (!judgeErr) setStatus(`판정을 다시 실행했습니다 — ${R.Q.label}, 직원 ${S.staff.length}명, 항목 ${R.F.length}건 (${((performance.now()-t0)/1000).toFixed(2)}초)`); };
 
 // 정답표 대조 (가상 예시 데이터)
 $('btnAnswer').onclick=async()=>{ if (!S.answer||typeof compareAnswer!=='function') return;

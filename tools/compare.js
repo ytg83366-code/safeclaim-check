@@ -18,6 +18,17 @@ global.DOMParser=class{parseFromString(s){const root=new El('#',{},null);let cur
   const a={};for(const x of (m[3]||'').matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g))a[x[1]]=unx(x[2]);const e=new El(m[2],a,cur);cur.children.push(e);if(!m[4])cur=e;}return root;}};
 
 const sampleJs = fs.readFileSync(path.join(ROOT, 'sample-data.js'), 'utf8');   // [12] 가상 데이터 생성기는 별도 파일
+// 압축(deflate) zip — 근무표가 들어가 커진 가상 데이터 엑셀을 작게 저장
+const zlib = require('zlib');
+const CRCT=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crcB=b=>{ let c=0xFFFFFFFF; for (let i=0;i<b.length;i++) c=CRCT[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+globalThis.__nodeZip = entries => { const parts=[], cen=[]; let off=0;
+  for (const [name,str] of entries){ const nb=Buffer.from(name,'utf8'), db=Buffer.from(str,'utf8'), cd=zlib.deflateRawSync(db,{level:6}), c=crcB(db);
+    const lh=Buffer.alloc(30); lh.writeUInt32LE(0x04034b50,0); lh.writeUInt16LE(20,4); lh.writeUInt16LE(0x0800,6); lh.writeUInt16LE(8,8); lh.writeUInt32LE(c,14); lh.writeUInt32LE(cd.length,18); lh.writeUInt32LE(db.length,22); lh.writeUInt16LE(nb.length,26);
+    const ch=Buffer.alloc(46); ch.writeUInt32LE(0x02014b50,0); ch.writeUInt16LE(20,4); ch.writeUInt16LE(20,6); ch.writeUInt16LE(0x0800,8); ch.writeUInt16LE(8,10); ch.writeUInt32LE(c,16); ch.writeUInt32LE(cd.length,20); ch.writeUInt32LE(db.length,24); ch.writeUInt16LE(nb.length,28); ch.writeUInt32LE(off,42);
+    parts.push(lh,nb,cd); cen.push(ch,nb); off+=30+nb.length+cd.length; }
+  const cs=cen.reduce((a,b)=>a+b.length,0), end=Buffer.alloc(22); end.writeUInt32LE(0x06054b50,0); end.writeUInt16LE(entries.length,8); end.writeUInt16LE(entries.length,10); end.writeUInt32LE(cs,12); end.writeUInt32LE(off,16);
+  return new Blob([...parts,...cen,end]); };
 const code = `
 ${cut('/* ===================== ENGINE START', '/* ===================== 화면')}
 ${sampleJs}
@@ -28,13 +39,15 @@ ${cut('const PRICE_FIELDS', 'function syncSettings')}
 ${cut('/* ===== 금액 내역표 ===== */', '/* ===== 데이터 연도 범위')}
 ${cut('async function unzip', "$('file').onchange")}
 ${cut('const CRC=', "$('btnExport').onclick")}
+if (globalThis.__nodeZip) zip = globalThis.__nodeZip;   // data/ 폴더 엑셀은 압축해서 저장
 return {S, genSample, emptyState, compute, quarterInfo, buildWorkbook, readXlsx, importSheets, zip, sheetXml, buildAmtRows, amtTotals, dstr, won};`;
 const E = new Function(code)();
 const { S } = E;
 
 const RULE_TYPE = {fulltime:'상근 신고 근무시간 미달',parttime:'시간제 요건 미달',contract:'3개월 미만 계약',ward:'병동 신고·실제 외래',nurseRole:'간호감독 전담 신고',quit:'퇴사 후 근무 신고',dietOut:'위탁 조리사',license:'면허 미확인',absence:'16일 이상 연속 부재',
   card1:'원거리 결제',card2:'골프·리조트 결제',card3:'해외 결제',card4:'부재 의심',card5:'연속 부재 추정',card6:'퇴사 후 카드 사용',noticeMismatch:'통보서와 직원명부 불일치',noPatients:'입원환자 수 없음',
-  pgDown:'환자군 과다 분류',pgUp:'환자군 과소 분류',pgRec:'기록 미비',adlAct:'ADL 활동 가산 요건 미충족',stayOver:'입원기간 감산 과다',roomCut:'9인실 감산 누락'};
+  pgDown:'환자군 과다 분류',pgUp:'환자군 과소 분류',pgRec:'기록 미비',adlAct:'ADL 활동 가산 요건 미충족',stayOver:'입원기간 감산 과다',roomCut:'9인실 감산 누락',
+  shiftNone:'근무표: 근무 기록 없음',shiftFull:'근무표: 상근 시간 미달',shiftGap:'근무표: 시간 불일치',shiftPlace:'근무표: 배치 불일치',shiftOnAbs:'근무표: 부재 중 근무',shiftOutEmp:'근무표: 재직 기간 밖',shiftUnknown:'근무표: 명부에 없는 ID'};
 const typeOf = (f) => RULE_TYPE[f.rule] || (f.rule==='docGrade'||f.rule==='nurGrade' ? (f.kind==='risk'?'등급 하락(신고보다 실제 낮음)':'등급을 낮게 신고(청구 누락)')
   : ['nurRatio','needStaff','dietY','dietC'].includes(f.rule) ? (f.kind==='risk'?'가산 요건 미충족 청구':'가산 요건 충족인데 미청구')
   : f.rule==='stayCut' ? (/미적용/.test(f.title)?'입원기간 감산 미적용':'재입원 합산 누락') : f.rule);
@@ -65,7 +78,7 @@ function compare(answer, found){
 (async () => {
   const g = E.genSample();
   E.emptyState(); Object.assign(S, g.data);
-  const counts = {직원:S.staff.length, 부재기록:S.absences.length, 법인카드:S.cards.length, 일별입원환자수:S.patientRows.length, 입원기록:S.inpatients.length, 환자군점검:S.pgroups.length};
+  const counts = {직원:S.staff.length, 부재기록:S.absences.length, 근무표:S.shifts.length, 법인카드:S.cards.length, 일별입원환자수:S.patientRows.length, 입원기록:S.inpatients.length, 환자군점검:S.pgroups.length};
   const total = Object.values(counts).reduce((a,b)=>a+b,0);
   const run1 = runAll('생성 데이터');
   const res1 = compare(g.answer, run1.found);

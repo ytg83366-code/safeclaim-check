@@ -260,6 +260,10 @@ T('머리글 줄 찾기', '1줄 제목, 2줄 빈 줄, 3줄 머리글', '3번째 
   const res=E.convertRows('inpatients',rows,0,map,{mode:'replace',sens:sens.map(s=>s.j),anonymize:true}); const js=JSON.stringify(res.ok);
   T('환자 이름·주민번호 경고', '환자별 입원 파일에 환자명·주민등록번호 열', '두 열 모두 경고', () => ({actual:sens.map(s=>`${s.h}(${s.why})`).join(', '), ok:sens.length===2}));
   T('번호로 바꾸기', '환자명을 환자ID에 연결, 「번호로 바꿔서 가져오기」', '같은 사람은 같은 번호, 이름·주민번호는 결과에 없음', () => ({actual:`${res.ok.map(o=>o.pid+' '+o.admit+' '+o.group).join(' / ')} · 이름 남음 ${/홍길동|김철수/.test(js)} · 주민번호 남음 ${/800101|900202/.test(js)}`, ok:res.ok.map(o=>o.pid).join(',')==='H0001,H0002,H0001'&&!/홍길동|김철수|800101|900202/.test(js)&&res.ok[1].group==='의료중도'}));
+  { const rr=[['직원ID','이름','직종','직책·특이','입사일'],['E001','가','의사','병원장','2020-03-01'],['E024','나','간호사','800101-1234567','2023-03-01'],['E026','다','간호사','[위험] 상근 20시간','2024-01-02']];
+    const H2=rr[0], m2=E.suggestMap('staff',H2), s3=E.sensitiveCols('staff',H2,rr,0,m2);
+    const r3=E.convertRows('staff',rr,0,m2,{mode:'replace',sens:s3.filter(s=>!s.valueOnly).map(s=>s.j),rrnOnly:s3.filter(s=>s.valueOnly).map(s=>s.j),anonymize:true});
+    T('직책 칸에 들어온 주민번호', '직원명부 E024 「직책·특이」에 800101-1234567 (보고 H)', '경고 + 그 칸만 지움, 같은 열의 「병원장」 등은 그대로', () => ({actual:`${s3.map(s=>`${s.h}(${s.why})`).join(',')} / ${r3.ok.map(o=>o.id+':'+(o.role||'빈칸')).join(', ')} / 지운 칸 ${r3.rrnRemoved}`, ok:s3.length===1&&s3[0].valueOnly&&r3.ok[0].role==='병원장'&&r3.ok[1].role===''&&r3.ok[2].role==='[위험] 상근 20시간'&&r3.rrnRemoved===1&&!/800101/.test(JSON.stringify(r3.ok))})); }
   const s2=E.sensitiveCols('cards',['번호','메모'],[['번호','메모'],['1','850505-2345678']],0,{});
   T('주민번호 모양의 값', '머리글은 「메모」인데 값이 주민번호 모양', '경고', () => ({actual:s2.map(s=>`${s.h}(${s.why})`).join(','), ok:s2.length===1&&s2[0].j===1})); }
 { const rows=E.parseCSV(E.decodeText(new TextEncoder().encode('﻿사번,성명,메모\r\nE1,"홍, 길동","줄1\n줄2"\r\nE2,나,"따옴표 ""a"""\r\n').buffer)); const ek=E.decodeText(new Uint8Array([0xB0,0xA1,0x2C,0x41]).buffer);

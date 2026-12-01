@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 개인정보 보호: 이 페이지는 어떤 서버와도 통신하지 않습니다. 아래 정책이 네트워크 요청 자체를 브라우저 수준에서 차단합니다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://care-eno.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>세이프클레임 · 요양병원 현지조사 대비 자동판정 v3</title>
 <style>
@@ -109,6 +109,17 @@ table.req td:nth-child(n+3):nth-child(-n+5),table.req th{white-space:nowrap}
 details.items summary{cursor:pointer;font-size:.8rem;color:var(--accent);margin-top:4px}
 details.items ul{margin:4px 0 0;padding-left:16px;font-size:.8rem;color:var(--muted)}
 details.calc{margin-top:14px}
+.pubpill{background:#e6f0fb;color:#1f5fbf;border:1px solid var(--blue-line);font-size:.72rem;vertical-align:middle}
+.publist{margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.publist button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--soft);border-radius:0;padding:8px 12px;background:#fff}
+.publist button:hover{background:var(--accent-soft)}
+.pubgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+.pubbox{border:1px solid var(--blue-line);border-radius:9px;padding:10px 12px;background:#f7faff}
+.pubbox h4{margin:0 0 6px;font-size:.86rem;color:var(--accent)}
+.pubbox table{width:100%;border-collapse:collapse;font-size:.84rem}
+.pubbox td{padding:3px 2px;border-bottom:1px solid #e3ecf8}
+.pubbox td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.notice-miss{color:var(--amber);font-weight:700}
 .big[data-go]{cursor:pointer;transition:box-shadow .15s}
 .big[data-go]:hover{box-shadow:0 0 0 3px rgba(31,95,191,.18)}
 table.amt{border-collapse:collapse;width:100%;font-size:.8rem}
@@ -215,7 +226,7 @@ footer.refs li{margin:2px 0}
 </style>
 </head>
 <body>
-<div class="privacybar"><div class="wrap"><b>🔒 개인정보는 이 컴퓨터 브라우저 안에서만 처리됩니다</b><span>서버 전송 없음 · 네트워크 차단 정책(CSP connect-src 'none') 적용 · 창을 닫으면 사라집니다 · 이 공개 페이지에는 가상 예시만 들어 있습니다</span></div></div>
+<div class="privacybar"><div class="wrap"><b>🔒 개인정보는 이 컴퓨터 브라우저 안에서만 처리됩니다</b><span>직원·환자 자료는 서버로 보내지 않음 · 「병원 검색」 때만 공개정보 서버(care-eno.com)에 병원 이름을 보냄 · 그 밖의 네트워크는 차단(CSP) · 창을 닫으면 사라집니다 · 이 공개 페이지에는 가상 예시만 들어 있습니다</span></div></div>
 <header class="top">
   <div class="wrap">
     <h1>요양병원 현지조사 대비 자동판정 v3 <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:.75rem;vertical-align:middle">예시는 모두 가상 데이터</span> <small>세이프클레임 1차 체크리스트 기준 · 환수 위험과 청구 누락을 함께 찾습니다</small></h1>
@@ -239,6 +250,21 @@ footer.refs li{margin:2px 0}
   </div>
 </section>
 
+<section class="panel" id="pubSection">
+  <h2><span class="n">ⓘ</span>병원 검색 <span class="pill pubpill">공개정보</span></h2>
+  <p class="hint">병원 이름을 넣으면 심평원 공개자료(돌봄길 서버에 받아 둔 의료기관 상세정보)에서 후보를 찾아 등급·인력·병상·장비를 채웁니다. 이때 <b>병원 이름만</b> care-eno.com으로 보냅니다. 인터넷이 없으면 이 칸만 쓸 수 없고 나머지 기능은 그대로 동작합니다.</p>
+  <div class="toolbar">
+    <input type="search" id="pubQ" placeholder="예: 시흥더봄요양병원" style="font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:7px;width:260px">
+    <button class="primary" id="pubSearch">검색</button>
+    <label class="btn" for="pubFile" title="돌봄길에서 받은 공개정보 JSON 파일 (인터넷 없는 곳에서)">공개정보 파일 불러오기</label>
+    <input type="file" id="pubFile" accept=".json,application/json">
+    <button id="pubClear">공개정보 지우기</button>
+    <span class="status" id="pubStatus"></span>
+  </div>
+  <div id="pubList"></div>
+  <div id="pubCard"></div>
+</section>
+
 <section class="panel" id="hospSection">
   <h2><span class="n">2</span>병원·청구 정보</h2>
   <div class="hgrid">
@@ -255,6 +281,9 @@ footer.refs li{margin:2px 0}
       <div class="field"><span>통보서 간호 등급 <small class="small">(산정현황 통보서)</small></span><select id="nurDecl"><option value="">통보서 없음 — 신고 인력으로 추정</option><option value="1">1등급</option><option value="2">2등급</option><option value="3">3등급</option><option value="4">4등급</option><option value="5">5등급</option><option value="6">6등급</option></select></div>
       <div class="checks">
         <label><input type="checkbox" id="chkNotice"> 간호 분기 통보서 제출함 <small class="small">(미제출이면 6등급)</small></label>
+        <div style="font-size:.84rem;padding:4px 0" id="noticeInfo"></div>
+        <label class="btn" for="noticeFile" style="font-size:.8rem;padding:4px 10px;width:max-content" title="엑셀 「통보서」 시트 또는 CSV (적용 분기, 의사 등급, 간호 등급)">통보서 파일 올리기</label>
+        <input type="file" id="noticeFile" accept=".xlsx,.csv">
         <label><input type="checkbox" id="chkEquip"> 방사선·검사 장비 실제 사용 가능 <small class="small">(필요인력 보상 요건)</small></label>
       </div>
       <div class="field"><span>원거리 기준</span><span><input type="number" id="setKm" min="0" step="1" style="width:70px"> km</span></div>
@@ -676,6 +705,48 @@ function pgFindings(S, Q, fee){
   return {F, rows};
 }
 
+/* ===== 공개정보 (돌봄길 서버 facilities.php · 심평원 의료기관 상세정보) ===== */
+const PUB_API = 'https://care-eno.com/careapi/api/facilities.php';
+function pubFromRow(row){
+  let d=row.data_json!=null?row.data_json:row.data; if (typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){ d={}; } } d=d||{};
+  const fac=d.facility||{}, ft=d.features||{}, bb=fac.bedBreakdown||[], os=d.otherStaff||[], meal=d.meal||[];
+  const bed=re=>{ const x=bb.find(b=>re.test(b.name||'')); return x?+x.count:0; };
+  const other=nm=>{ const x=os.find(o=>o.name===nm); return x?+x.count:0; };
+  const mealN=nm=>{ const x=meal.find(m=>m.type===nm); return x?+x.people:0; };
+  return { name:row.name||d.name||'', typeName:d.typeName||'', address:row.address||d.address||'', phone:row.phone||d.phone||'', code:row.source_code||d.code||'',
+    opened:d.opened||'', foundation:fac.foundation||'', asOf:String(row.source_updated_at||'').slice(0,10), source:'심평원 공개자료(돌봄길 DB)',
+    grades:{doc:(d.grades||{})['의사인력']||'', nur:(d.grades||{})['간호인력']||''},
+    staff:{doctors:+d.doctors||0, specialists:+d.specialists||0, pharmacist:+(ft.pharmacist||0), pt:other('물리치료사'), ot:other('작업치료사'), sw:other('사회복지사'), dietitian:mealN('영양사'), cook:mealN('조리사')},
+    beds:{total:+fac.totalBeds||0, premium:bed(/상급/), general:bed(/일반입원실 일반/), isolation:bed(/격리/), pt:bed(/물리치료/)},
+    equipment:(d.equipment||[]).map(e=>({name:e.name,count:+e.count||0})), evalGrade:d.evalGrade||'' };
+}
+const pubDate = p => dval(String(p&&p.asOf||'').slice(0,10));
+const pubQuarterKey = p => { const t=pubDate(p); if(!isFinite(t)) return ''; const d=new Date(t); return `${d.getUTCFullYear()}Q${Math.floor(d.getUTCMonth()/3)+1}`; };
+function pubFindings(S,Q,qs,doc,nur,P){
+  const p=S.pub; if (!p) return [];
+  const F=[], H=o=>F.push({id:'',src:'pub',row:-1,kind:'warn',refs:[{t:'공개정보 대조'},{pg:`${p.source} · 기준 ${p.asOf||'?'}`}],...o});
+  // 1. 공개된 현재 등급 vs 같은 분기 직원명부 계산
+  if (pubQuarterKey(p)===Q.key && P>0) [['doc','의사',doc,qs.docDecl],['nur','간호',nur,qs.nurDecl]].forEach(([t,nm,g,nt])=>{
+    const pg=+p.grades[t]; if (!(pg>0)) return;
+    if (pg!==g.calcDecl || pg!==g.real) H({rule:'pubGrade',sub:t,title:`공개 ${nm} 등급 ${pg}등급 — 직원명부 계산: 신고 ${g.calcDecl}등급 · 실제 ${g.real}등급`,det:`심평원 공개정보(${p.asOf} 기준)의 ${nm} 등급과 이 분기 직원명부 계산이 다릅니다.${nt?` 통보서 입력값 ${nt}등급.`:' 통보서 미입력.'} 직원명부·통보서를 확인하세요.`});
+  });
+  // 2. 공개 인력 수 vs 공개 기준일에 재직 중인 직원 수
+  const t=pubDate(p);
+  if (isFinite(t) && S.staff.length){
+    const act=S.staff.filter(s=>{ const h=dval(s.hire), q=dval(s.quit); return String(s.id||'').trim() && (!isFinite(h)||h<=t) && (!isFinite(q)||q>=t); });
+    const n=fn=>act.filter(fn).length;
+    [['의사',p.staff.doctors,n(s=>s.job==='의사')],['의과 전문의',p.staff.specialists,n(s=>s.job==='의사'&&yn(s.spec)==='Y')],['약사',p.staff.pharmacist,n(s=>s.job==='약사')],['물리치료사',p.staff.pt,n(s=>s.job==='물리치료사')],
+     ['작업치료사',p.staff.ot,n(s=>s.job==='작업치료사')],['사회복지사',p.staff.sw,n(s=>s.job==='사회복지사')],['영양사',p.staff.dietitian,n(s=>s.job==='영양사')],['조리사',p.staff.cook,n(s=>s.job==='조리사')]]
+      .forEach(([nm,pv,mv])=>{ if (pv==null||!isFinite(+pv)||+pv===mv) return; H({rule:'pubStaff',sub:nm,title:`공개 ${nm} ${pv}명 — 직원명부 ${mv}명 (${p.asOf} 재직 기준)`,det:`공개정보와 직원명부의 ${nm} 수가 다릅니다. 신고 누락·퇴사 미반영·위탁 인력 포함 여부를 확인하세요.`}); });
+  }
+  // 3. 공개 약사 0명인데 필요인력 가산 청구 중
+  if (+p.staff.pharmacist===0 && qs.cNeed) H({rule:'pubNeed',title:'공개 약사 0명인데 필요인력 별도 보상 청구 중',det:'필요인력 별도 보상은 약사(상근, 환자 200명 미만이면 주 16시간 이상)가 있어야 합니다. 공개정보에는 약사가 0명입니다.'});
+  // 4. 병상: 이 분기 창의 일별 입원환자 최대값이 공개 총 병상보다 많으면
+  if (+p.beds.total>0){ let mx=0; for (const r of S.patientRows){ const s=dval(r.start), e=dval(r.end), v=num(r.count); if (isFinite(v)&&s<=Q.qe&&e>=Q.ps&&v>mx) mx=v; }
+    if (mx>+p.beds.total) H({rule:'pubBeds',title:`일별 입원환자 최대 ${fmt(mx,0)}명 — 공개 총 병상 ${p.beds.total}개보다 많음`,det:'입원환자 수 표 또는 공개 병상 수를 확인하세요.'}); }
+  return F;
+}
+
 function patientAvg(rows, Q, manual){
   // 기간이 겹치면 아래 행이 우선. 행마다 산정 기간과 겹치는 날만 채워서 1만 행 이상도 빠르게 계산
   const day=new Map();
@@ -744,7 +815,7 @@ function compute(S){
   const capDoc=(g,n,full)=> g<=2 && !bonusOK(n,full) ? {g:3,capped:g} : {g,capped:0};
   const cd=capDoc(gradeDoc(P,doc.declN,doc.declS),doc.declN,doc.declFull), cr=capDoc(gradeDoc(P,doc.realN,doc.realS),doc.realN,doc.realFull);
   doc.calcDecl=cd.g; doc.declCapped=cd.capped; doc.real=cr.g; doc.realCapped=cr.capped;
-  doc.decl=qs.docDecl?+qs.docDecl:doc.calcDecl; doc.declSrc=qs.docDecl?'통보서 등급':'신고 인력으로 계산(통보서 없음)';
+  doc.decl=qs.docDecl?+qs.docDecl:doc.calcDecl; doc.declSrc=qs.docDecl?'통보서 등급':'통보서 미입력 — 신고 인력으로 추정';
   if (doc.realCapped && P>0) F.push({id:'',src:'hosp',row:-1,kind:'warn',rule:'docCap',title:`의사 ${doc.realCapped}등급 기준은 맞지만 가산 요건 미충족 → 3등급 처리`,det:`1·2등급 가산은 상근 의사 1명 포함 의사 수 2명 이상(소수점 반올림)일 때만. 실제 의사 ${fmt(doc.realN)}명(반올림 ${Math.round(doc.realN)}명), 상근 ${fmt(doc.realFull)}명`,refs:[{t:REF.B.sec},SRC_FEE]});
 
   // 간호
@@ -758,7 +829,7 @@ function compute(S){
   const nur={declN:round2(nD),realN:round2(nR),realRN:round2(nRN),declRN:round2(nDRN)};
   nur.calcDecl=gradeNur(P,nur.declN); nur.real=gradeNur(P,nur.realN);
   nur.decl=!qs.notice?6:(qs.nurDecl?+qs.nurDecl:nur.calcDecl);
-  nur.declSrc=!qs.notice?'통보서 미제출 → 6등급':(qs.nurDecl?'통보서 등급':'신고 인력으로 계산(통보서 없음)');
+  nur.declSrc=!qs.notice?'통보서 미제출 → 6등급':(qs.nurDecl?'통보서 등급':'통보서 미입력 — 신고 인력으로 추정');
   nur.share=nur.realN>0?nur.realRN/nur.realN:0;
   // 환자 수 대 간호사 수(간호조무사 제외) 18:1 초과 → 1~5등급이라도 15% 추가 감산
   nur.rnRatioReal = nur.realRN>0 ? P/nur.realRN : Infinity;
@@ -835,6 +906,7 @@ function compute(S){
     if (!claimed && ok) H({kind:'miss',rule,title:`식대 ${nm} 가산 청구 누락`,det:`인정 ${nm} ${fmt(cnt)}명 (2명 이상 충족).`,amt:a,formula:estF(unit),refs:[{t:REF.D.sec},{pg:REF.D.pg}]});
   });
 
+  F.push(...pubFindings(S,Q,qs,doc,nur,P));
   const ip=inpatientFindings(S,Q,fee); F.push(...ip.F);
   const pg=pgFindings(S,Q,fee); F.push(...pg.F);
   // 금액 항목마다 적용 연도·적용 단가 표시 (원 단위로 정해진 가산은 단가를 곱하지 않음)
@@ -1107,7 +1179,7 @@ let curTab='staff', curFilter='all', dirty=false;
 
 function emptyState(){
   const now=new Date();
-  Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],inpatients:[],pgroups:[],km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices(),fee:defaultFee()});
+  Object.assign(S,{staff:[],absences:[],cards:[],patientRows:[],inpatients:[],pgroups:[],pub:null,km:30,cats:'골프|리조트|스키|여행|면세',year:now.getFullYear(),q:Math.floor(now.getMonth()/3)+1,quarters:{},prices:defaultPrices(),fee:defaultFee()});
 }
 function sample(){
   emptyState();
@@ -1197,13 +1269,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RULE_LABEL = {fulltime:'상근 시간 미달',parttime:'시간제 미달',contract:'3개월 미만 계약',nurseShort:'16시간 미만',ward:'간호 배치 불일치',nurseRole:'전담 아닌 간호인력',aideContract:'계약직 조무사 환산',quit:'퇴사 후 신고',diet:'영양·조리 32시간',diet08:'0.8명 환산',dietOut:'위탁 급식',license:'면허 미확인',absence:'16일 연속 부재',
   card1:'카드: 원거리',card2:'카드: 위험 업종',card3:'카드: 해외',card4:'카드: 부재 의심',card5:'카드: 연속 부재 추정',card6:'카드: 퇴사 후',cardUnknown:'카드: ID 불명',
-  docGrade:'의사 등급',nurGrade:'간호 등급',docCap:'의사 가산 요건',rnRatio:'간호사 18:1 초과',stayCut:'입원기간 감산',stayOver:'입원기간 감산 과다',roomCut:'9인 이상 병실',noticeMismatch:'통보서 불일치',noPatients:'입원환자 수 필요',pgDown:'환자군 하향 위험',pgUp:'환자군 청구 누락',pgRec:'기록 미비',adlAct:'ADL 향상 활동 가산',pgNoClaim:'청구 환자군 미입력',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
+  docGrade:'의사 등급',nurGrade:'간호 등급',docCap:'의사 가산 요건',rnRatio:'간호사 18:1 초과',stayCut:'입원기간 감산',stayOver:'입원기간 감산 과다',roomCut:'9인 이상 병실',noticeMismatch:'통보서 불일치',pubGrade:'공개 등급 불일치',pubStaff:'공개 인력 불일치',pubNeed:'공개 약사 0명·필요인력 청구',pubBeds:'공개 병상 초과',noPatients:'입원환자 수 필요',pgDown:'환자군 하향 위험',pgUp:'환자군 청구 누락',pgRec:'기록 미비',adlAct:'ADL 향상 활동 가산',pgNoClaim:'청구 환자군 미입력',nurRatio:'간호사 비율 가산',needStaff:'필요인력 보상',dietY:'영양사 가산',dietC:'조리사 가산'};
 const KIND = {risk:'환수 위험', miss:'청구 누락', warn:'주의'};
 const curGroups = () => feeOf(S,S.year).groups;
 const curQS = () => { const k=`${S.year}Q${S.q}`; return S.quarters[k]=Object.assign(defaultQS(), S.quarters[k]||{}); };
 let R = null;
 
-function renderAll(){ renderTabs(); renderTable(); renderResults(); }
+function renderAll(){ renderTabs(); renderTable(); renderResults(); renderPubCard(); }
 
 function refHtml(r){ return r.map(x=>x.pg?`<span class="pg">${esc(x.pg)}</span>`:`<span>${esc(x.t)}</span>`).join(''); }
 
@@ -1212,6 +1284,7 @@ function renderResults(){
   const {Q,P,pat,doc,nur,diet,need,qs} = R;
   const ALL=R.F, F=ALL.filter(f=>f.scope!=='static'), STATIC=ALL.filter(f=>f.scope==='static');   // 상시 항목은 요약 건수와 분리
   R.main=F; R.static=STATIC;
+  $('noticeInfo').innerHTML=`이 분기 통보서: ${noticeCell(Q.key)}`;
   // 기간
   $('periodInfo').innerHTML = `산정 기간 <b>${dstr(Q.ps)} ~ ${dstr(Q.pe)}</b> (${Q.pdays}일) · 적용 기간 ${dstr(Q.qs)} ~ ${dstr(Q.qe)} (${Q.qdays}일)`+`<div class="basis" style="margin:6px 0 0">금액은 <b>${R.fee.year}년 점당 단가 ${R.fee.unit}원</b>으로 계산${R.fee.fallback?` (${R.fee.asked}년 단가가 기준표에 없어 ${R.fee.year}년 값 사용)`:''} · 1일 입원료 ${R.fee.score}점 × ${R.fee.unit}원 = ${won(R.fee.base)}${R.fee.checked?'':' · <b>점수는 2026년 1월판 기준 — 이 연도 점수 확인 필요</b>'} · 가감률·감산률·환자군 조건은 2026년 기준</div>`; $('baseInfo').textContent=isFinite(R.fee.base)?`${won(R.fee.base)} (${R.fee.year}년 ${R.fee.score}점 × ${R.fee.unit}원)`:'기준표 입력 필요'; syncGradeNotes();
   $('patAuto').textContent = `${fmt(P)}명` + (pat.src==='table'?(pat.cov<Q.pdays?` (기록 ${pat.cov}일 평균)`:' (입원환자 수 표)'):pat.src==='manual'?' (직접 입력)':' (입력 없음)');
@@ -1400,9 +1473,9 @@ function renderAll36(){
   const agg=rs=>{ const r=uniq(rs.flatMap(x=>x.risk.map(f=>[f,x.key]))), m=uniq(rs.flatMap(x=>x.miss.map(f=>[f,x.key]))); return {rn:r.length, ra:sumAmt(r), mn:m.length, ma:sumAmt(m)}; };
   const a36=agg(tail), aAll=agg(res);
   const years=[...new Set(res.map(x=>x.y))], ay=years.map(y=>({y, a:agg(res.filter(x=>x.y===y)), fe:feeOf(S,y)}));
-  const row=x=>`<tr data-y="${x.y}" data-q="${x.q}" class="${x.y==S.year&&x.q==S.q?'cur':''}"><td>${x.label}</td><td>${x.P>0?fmt(x.P):'<span style="color:var(--amber)">입력 필요</span>'}</td><td class="r">${x.risk.length}</td><td class="r">${won(sumAmt(x.risk))||'0원'}</td><td class="b">${x.miss.length}</td><td class="b">${won(sumAmt(x.miss))||'0원'}</td><td>${x.warn.length}</td></tr>`;
+  const row=x=>`<tr data-y="${x.y}" data-q="${x.q}" class="${x.y==S.year&&x.q==S.q?'cur':''}"><td>${x.label}</td><td>${x.P>0?fmt(x.P):'<span style="color:var(--amber)">입력 필요</span>'}</td><td class="r">${x.risk.length}</td><td class="r">${won(sumAmt(x.risk))||'0원'}</td><td class="b">${x.miss.length}</td><td class="b">${won(sumAmt(x.miss))||'0원'}</td><td>${x.warn.length}</td><td>${noticeCell(x.key)}</td></tr>`;
   body.innerHTML=`<p class="note">${res[0].label} ~ ${res[res.length-1].label}, ${res.length}개 분기. 분기를 누르면 그 분기로 이동합니다. 카드·부재처럼 날짜가 있는 항목은 산정·적용 기간이 겹치는 두 분기에 모두 보일 수 있어, 합계 행은 같은 항목을 한 번만 셉니다(금액 항목은 분기별로 따로라 그대로 더함). <b>심평원 자율점검 통보 기간은 최대 36개월</b>이라 최근 12개 분기 합계를 따로 보여 줍니다.</p>
-  <div class="tblwrap"><table class="allq"><thead><tr><th>분기</th><th>입원환자</th><th>환수 위험</th><th>환수 금액</th><th>청구 누락</th><th>누락 금액</th><th>주의</th></tr></thead><tbody>${res.map(row).join('')}
+  <div class="tblwrap"><table class="allq"><thead><tr><th>분기</th><th>입원환자</th><th>환수 위험</th><th>환수 금액</th><th>청구 누락</th><th>누락 금액</th><th>주의</th><th>통보서 (의사·간호)</th></tr></thead><tbody>${res.map(row).join('')}
   ${ay.map(o=>`<tr class="q36" style="font-weight:600"><td>${o.y}년 합계 (단가 ${o.fe.unit}원${o.fe.fallback?`, ${o.fe.year}년 값`:''})</td><td></td><td class="r">${o.a.rn}</td><td class="r">${won(o.a.ra)||'0원'}</td><td class="b">${o.a.mn}</td><td class="b">${won(o.a.ma)||'0원'}</td><td></td></tr>`).join('')}
   <tr class="q36"><td>최근 36개월 합계 (${tail[0].label} ~ ${tail[tail.length-1].label})</td><td></td><td class="r">${a36.rn}</td><td class="r">${won(a36.ra)||'0원'}</td><td class="b">${a36.mn}</td><td class="b">${won(a36.ma)||'0원'}</td><td></td></tr>
   <tr class="q36"><td>전체 기간 합계</td><td></td><td class="r">${aAll.rn}</td><td class="r">${won(aAll.ra)||'0원'}</td><td class="b">${aAll.mn}</td><td class="b">${won(aAll.ma)||'0원'}</td><td></td></tr></tbody></table></div>`;
@@ -1568,6 +1641,57 @@ function loadBig(){
   },20);
 }
 $('btnSample').onclick=()=>{ if(dirty&&!confirm('입력한 내용을 지우고 가상 예시 데이터(5년치)로 바꿀까요?')) return; loadBig(); };
+/* ===== 병원 검색 (공개정보) ===== */
+const noticeCell = k => { const q=S.quarters[k]; return q&&(q.docDecl||q.nurDecl) ? `${q.docDecl||'–'} · ${q.nurDecl||'–'}` : '<span class="notice-miss">통보서 미입력</span>'; };
+function setPubStatus(t,err){ const s=$('pubStatus'); s.textContent=t; s.className='status'+(err?' err':''); }
+async function pubSearch(){
+  const q=$('pubQ').value.trim(); if (q.length<2){ setPubStatus('병원 이름을 두 글자 이상 넣으세요.',true); return; }
+  setPubStatus('검색 중…'); $('pubList').innerHTML='';
+  const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),12000);
+  try{
+    const res=await fetch(`${PUB_API}?type=hospital&limit=20&q=${encodeURIComponent(q)}`,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if (!res.ok) throw new Error('서버 응답 '+res.status);
+    const j=await res.json(); const items=(j.items||[]).filter(it=>it&&it.name);
+    window._pubItems=items;
+    if (!items.length){ setPubStatus('찾은 병원이 없습니다.'); return; }
+    setPubStatus(`후보 ${items.length}곳 — 골라 주세요`);
+    $('pubList').innerHTML='<div class="publist">'+items.map((it,i)=>`<button data-pub="${i}"><b>${esc(it.name)}</b> <span class="small">${esc(it.address||'')} · 기준 ${esc(String(it.source_updated_at||'').slice(0,10))}</span></button>`).join('')+'</div>';
+  }catch(e){ setPubStatus(e.name==='AbortError'?'공개정보 서버 응답이 없습니다(인터넷 연결 확인). 나머지 기능은 그대로 쓸 수 있습니다.':`공개정보를 불러오지 못했습니다(${e.message}). 인터넷이 없으면 「공개정보 파일 불러오기」를 쓰세요. 나머지 기능은 그대로 쓸 수 있습니다.`,true); }
+  finally{ clearTimeout(tm); }
+}
+function usePub(p,how){ S.pub=p; dirty=true; $('pubList').innerHTML=''; renderPubCard(); renderResults(); setPubStatus(`${p.name} 공개정보 ${how} (기준 ${p.asOf||'?'})`); }
+function renderPubCard(){
+  const p=S.pub, host=$('pubCard'); if (!p){ host.innerHTML=''; return; }
+  const tr=(k,v)=>`<tr><td>${k}</td><td>${v===''||v==null?'–':esc(String(v))}</td></tr>`;
+  const pk=pubQuarterKey(p);
+  host.innerHTML=`<div class="pubgrid">
+    <div class="pubbox"><h4>기본정보 <span class="pill pubpill">공개정보</span></h4><table>${tr('병원명',p.name)}${tr('요양기관 종류',p.typeName)}${tr('주소',p.address)}${tr('개설일',p.opened)}${tr('설립구분',p.foundation)}${tr('평가 등급',p.evalGrade)}</table></div>
+    <div class="pubbox"><h4>등급 <span class="pill pubpill">공개정보</span></h4><table>${tr('간호인력 등급',p.grades.nur?p.grades.nur+'등급':'')}${tr('의사인력 등급',p.grades.doc?p.grades.doc+'등급':'')}${tr('기준 시점',`심평원 ${(p.asOf||'').slice(0,7).replace('-','.')} (돌봄길 동기화 ${p.asOf})`)}${tr('대조 분기',pk?quarterInfo(+pk.slice(0,4),+pk.slice(5)).label:'')}</table><p class="note" style="margin:6px 0 0">공개 등급은 현재 등급만 나옵니다. 2022~2025년 분기 등급은 통보서 칸이나 「통보서 파일 올리기」로 넣으세요.</p></div>
+    <div class="pubbox"><h4>인력 <span class="pill pubpill">공개정보</span></h4><table>${tr('총 의사',p.staff.doctors+'명')}${tr('의과 전문의',p.staff.specialists+'명')}${tr('약사',p.staff.pharmacist+'명')}${tr('물리치료사',p.staff.pt+'명')}${tr('작업치료사',p.staff.ot+'명')}${tr('사회복지사',p.staff.sw+'명')}${tr('영양사',p.staff.dietitian+'명')}${tr('조리사',p.staff.cook+'명')}</table></div>
+    <div class="pubbox"><h4>병상 · 장비 <span class="pill pubpill">공개정보</span></h4><table>${tr('총 병상',p.beds.total+'개')}${tr('일반입원실 상급병상',p.beds.premium+'개')}${tr('일반입원실 일반병상',p.beds.general+'개')}${tr('격리병실',p.beds.isolation+'개')}${tr('물리치료실 병상',p.beds.pt+'개')}${p.equipment.map(e=>tr(e.name,e.count+'대')).join('')||tr('장비','없음')}</table></div>
+  </div><p class="note">파란 「공개정보」 표시가 붙은 값은 심평원 공개자료에서 불러온 값이고, 직원명부·통보서 등 직접 입력한 값과 섞이지 않습니다. 대조 결과는 판정 목록의 「병원 전체」에 '공개' 항목으로 나옵니다.</p>`;
+}
+$('pubSearch').onclick=pubSearch;
+$('pubQ').addEventListener('keydown',e=>{ if(e.key==='Enter') pubSearch(); });
+$('pubList').addEventListener('click',e=>{ const b=e.target.closest('[data-pub]'); if(!b) return; usePub(pubFromRow(window._pubItems[+b.dataset.pub]),'불러옴'); });
+$('pubClear').onclick=()=>{ S.pub=null; renderPubCard(); renderResults(); setPubStatus('공개정보를 지웠습니다.'); };
+$('pubFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if(!fl) return;
+  try{ const j=JSON.parse(await fl.text()); const row=j.items?j.items[0]:(j.item||j); if(!row||!row.name) throw new Error('병원 자료가 없습니다'); usePub(row.grades&&row.staff?row:pubFromRow(row),'파일에서 불러옴'); }
+  catch(err){ setPubStatus('파일을 읽지 못했습니다: '+err.message,true); } };
+// 통보서 파일 올리기 (엑셀 「통보서」 시트 또는 CSV: 적용 분기, 의사 등급, 간호 등급)
+async function importNoticeFile(fl){
+  let rows;
+  if (/\.csv$/i.test(fl.name)) rows=(await fl.text()).replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean).map(l=>l.split(',').map(x=>x.replace(/^"|"$/g,'').trim()));
+  else { const sh=await readXlsx(await fl.arrayBuffer()); rows=findSheet(sh,'통보서')||sh[Object.keys(sh)[0]]; }
+  let n=0; mapRows(rows,[['key','적용분기'],['doc','의사등급'],['nur','간호등급'],['sub','간호통보서제출']]).forEach(r=>{
+    const m=String(r.key).match(/(\d{4})\D*([1-4])/); if(!m) return; const k=`${m[1]}Q${m[2]}`, g=v=>{ const x=num(String(v).replace(/등급/,'')); return isFinite(x)?String(x):''; };
+    const q=S.quarters[k]=Object.assign(defaultQS(),S.quarters[k]||{}); if (g(r.doc)) q.docDecl=g(r.doc); if (g(r.nur)) q.nurDecl=g(r.nur); if (yn(r.sub)==='N') q.notice=false; n++; });
+  return n;
+}
+$('noticeFile').onchange=async e=>{ const fl=e.target.files[0]; e.target.value=''; if(!fl) return;
+  try{ const n=await importNoticeFile(fl); dirty=true; syncSettings(); renderResults(); if (allRes) renderAll36(); setStatus(`통보서 ${n}개 분기를 불러왔습니다 (「${fl.name}」).`); }
+  catch(err){ setStatus('통보서 파일을 읽지 못했습니다: '+err.message,true); } };
+
 $('btnSmall').onclick=()=>{ if(dirty&&!confirm('입력한 내용을 지우고 작은 예시로 바꿀까요?')) return; sample(); dirty=false; curTab='staff'; syncSettings(); renderAll(); setStatus('작은 가상 예시입니다 (실제 인물 아님). 적용 분기를 2027년 1분기로 바꾸면 청구 누락 사례가 나옵니다.'); };
 $('btnBlank').onclick=()=>{ if((dirty||S.staff.length)&&!confirm('모든 입력 내용을 지울까요?')) return; emptyState(); dirty=false; curTab='staff'; syncSettings(); renderAll(); setStatus('빈 양식입니다. 직원명부부터 입력하세요.'); };
 $('btnPrint').onclick=()=>{ document.querySelectorAll('details').forEach(d=>d.open=true); setTimeout(()=>window.print(),50); };
@@ -1663,6 +1787,8 @@ function importSheets(sheets){
     S.quarters[`${m[1]}Q${m[2]}`]={docDecl:g(r.docDecl),nurDecl:g(r.nurDecl),notice:yn(r.notice)!=='N',equip:yn(r.equip)!=='N',cNurse:yn(r.cNurse)==='Y',cNeed:yn(r.cNeed)==='Y',cDietY:yn(r.cDietY)==='Y',cDietC:yn(r.cDietC)==='Y',manualP:optNum(r.manualP)};
   });
   // 산정현황 통보서 시트: 분기별 의사·간호 등급
+  const pubSh=findSheet(sheets,'공개정보');
+  if (pubSh) pubSh.forEach(r=>{ if (r&&norm(r[0])==='공개정보JSON'&&r[1]) { try{ S.pub=JSON.parse(r[1]); }catch(e){} } });
   const ft=findSheet(sheets,'기준표');
   if (ft){ const T={}; mapRows(ft,feeColsOf().map(([k,l])=>[k,l])).forEach(r=>{ const y=String(r.year).match(/\d{4}/); if(!y) return; const o={unit:optNum(r.unit),score:optNum(r.score),adlAct:optNum(r.adlAct),nurse:optNum(r.nurse),need:optNum(r.need),checked:yn(r.checked)||'N',groups:{}}; PG_ORDER.forEach(g=>o.groups[g]=optNum(r['g_'+g])); T[y[0]]=o; }); if (Object.keys(T).length) S.fee=T; }
   const nt=findSheet(sheets,'통보서');
@@ -1712,6 +1838,7 @@ function buildWorkbook(){
     ['안내',[['세이프클레임 요양병원 자동판정 v2 — 브라우저 도구에서 저장한 파일'],[''],['적용 분기',`${S.year}Q${S.q}`],['원거리 기준(km)',S.km],['위험 업종(| 로 구분)',S.cats],...PRICE_FIELDS.map(([k,l])=>['단가 '+l,getPrice(k)]),[''],['주의','이 파일에는 직원 개인정보가 들어 있을 수 있습니다. 병원 내부에서만 보관하세요. 금액은 모두 추정입니다.']]],
     ['판정결과',[['구분','직원ID','이름','항목','내용','추정 금액(원)','체크리스트','근거 쪽수','묶인 상세 내역'],...r.F.map(f=>{const p=r.byId[f.id];return [KIND[f.kind],f.id||'병원 전체',p?p.name:'',f.title,f.det,f.amt!=null?f.amt:(f.src==='hosp'&&f.kind!=='warn'?'단가 입력 시 계산':''),f.refs.filter(x=>x.t).map(x=>x.t).join(', '),f.refs.filter(x=>x.pg).map(x=>x.pg).join(', '),f.items?f.items.map(i=>i.det).join(' / '):''];})]],
     ['금액내역',[['판정','구분','대상','기간','계산식','적용 연도','적용 단가','금액(원)','근거 쪽수','항목'],...buildAmtRows(r, r.F.filter(x=>x.scope!=='static')).map(a=>[KIND[a.kind],a.cat,a.target,a.period,a.formula,a.feeYear,a.feeUnit,a.amt==null?'':a.amt,a.pages,a.title]),...(()=>{ const t=amtTotals(buildAmtRows(r, r.F.filter(x=>x.scope!=='static'))); return [['환수 위험 합계','','','',`${t.risk.n}건`,'','',t.risk.sum],['청구 누락 합계','','','',`${t.miss.n}건`,'','',t.miss.sum]]; })()]],
+    ['공개정보',[['항목','값'],['공개정보 JSON',S.pub?JSON.stringify(S.pub):'']]],
     ['기준표',[feeColsOf().map(x=>x[1]),...Object.keys(S.fee).sort().map(y=>feeColsOf().map(([k])=>feeCell(S.fee[y],y,k)))]],
     ['통보서',[['적용 분기','의사 등급','간호 등급','간호 통보서 제출(Y/N)'],...Object.entries(S.quarters).filter(([k,q])=>q.docDecl||q.nurDecl||q.notice===false).sort().map(([k,q])=>[k,q.docDecl?Number(q.docDecl):'',q.nurDecl?Number(q.nurDecl):'',q.notice===false?'N':'Y'])]],
     ['등급요약',[['항목','값'],['적용 분기',Q.label],['산정 기간',`${dstr(Q.ps)} ~ ${dstr(Q.pe)} (${Q.pdays}일)`],['입원환자 수(평균)',r.P],['의사 신고 등급',r.doc.decl+'등급 ('+r.doc.declSrc+')'],['의사 실제 등급',r.doc.real+'등급'],['신고 의사 수',r.doc.declN],['실제 인정 의사 수',r.doc.realN],['실제 인정 전문의 수',r.doc.realS],['간호 신고 등급',r.nur.decl+'등급 ('+r.nur.declSrc+')'],['간호 실제 등급',r.nur.real+'등급'],['신고 간호인력',r.nur.declN],['실제 간호인력',r.nur.realN],['실제 간호사',r.nur.realRN],['인정 영양사',r.diet.y],['인정 조리사',r.diet.c],['필요인력 요건',r.need.ok?'충족':'미충족'],['의사 가감률 (신고 → 실제)',pct(r.doc.declRate)+' → '+pct(r.doc.realRate)],['간호 가감률 (신고 → 실제)',pct(r.nur.declRate)+' → '+pct(r.nur.realRate)],['적용 연도·단가',`${r.fee.year}년 ${r.fee.unit}원/점`],['1일 입원료',r.fee.base],['근거','건강보험요양급여비용 2026년 1월판 913~914·917쪽, 정액수가 적용 903쪽 5번, 입원기간 감산 903쪽 4.라, 9인 이상 병실 903쪽 4.마·912쪽'],['비고','등급 가감은 정액수가 환자도 입원료 소정점수(270.04점) 기준 — 2026년 1월판 903쪽 5번']]],
